@@ -4,7 +4,10 @@ members = ["miqat_core", "miqat_rslib", "uniffi-bindgen"]
 
 [workspace.package]
 version = "0.6.1"
-authors = ["Hamza Jadid <hamza.jadid@ibad.org.lb>"]
+authors = [
+    "Hamza Jadid <hamza.jadid@ibad.org.lb>",
+    "Farhan Ahmed <farhan@themacronaut.com>"
+]
 description = "A Rust native library for computing prayer times based on astronomical calculations"
 readme = "README.md"
 license = "MIT OR Apache-2.0"
@@ -15,7 +18,7 @@ repository = "https://github.com/ibad-al-rahman/miqat"
 
 [workspace.dependencies]
 uniffi = "0.31.2"
-chrono = { version = "0.4.45", default-features = false, features = [
+chrono = { version = "0.4.46", default-features = false, features = [
     "std",
     "clock",
 ] }

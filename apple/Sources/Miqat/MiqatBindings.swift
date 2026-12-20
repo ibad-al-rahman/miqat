@@ -697,7 +697,11 @@ public protocol PrayerTimesProtocol: AnyObject, Sendable {
     
     func ishaa()  -> Int64
     
+    func lastThirdOfNight()  -> Int64
+    
     func maghrib()  -> Int64
+    
+    func midnight()  -> Int64
     
     func nextPrayer()  -> Prayer
     
@@ -842,9 +846,25 @@ open func ishaa() -> Int64  {
 })
 }
     
+open func lastThirdOfNight() -> Int64  {
+    return try!  FfiConverterInt64.lift(try! rustCall() {
+    uniffi_miqat_fn_method_prayertimes_last_third_of_night(
+            self.uniffiCloneHandle(),$0
+    )
+})
+}
+    
 open func maghrib() -> Int64  {
     return try!  FfiConverterInt64.lift(try! rustCall() {
     uniffi_miqat_fn_method_prayertimes_maghrib(
+            self.uniffiCloneHandle(),$0
+    )
+})
+}
+    
+open func midnight() -> Int64  {
+    return try!  FfiConverterInt64.lift(try! rustCall() {
+    uniffi_miqat_fn_method_prayertimes_midnight(
             self.uniffiCloneHandle(),$0
     )
 })
@@ -2140,7 +2160,13 @@ private let initializationResult: InitializationResult = {
     if (uniffi_miqat_checksum_method_prayertimes_ishaa() != 11283) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_miqat_checksum_method_prayertimes_last_third_of_night() != 59110) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_miqat_checksum_method_prayertimes_maghrib() != 52189) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_miqat_checksum_method_prayertimes_midnight() != 36305) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_miqat_checksum_method_prayertimes_next_prayer() != 42342) {

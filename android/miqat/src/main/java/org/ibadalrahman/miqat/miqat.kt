@@ -662,7 +662,11 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_miqat_checksum_method_prayertimes_ishaa(
     ): Int
+    external fun uniffi_miqat_checksum_method_prayertimes_last_third_of_night(
+    ): Int
     external fun uniffi_miqat_checksum_method_prayertimes_maghrib(
+    ): Int
+    external fun uniffi_miqat_checksum_method_prayertimes_midnight(
     ): Int
     external fun uniffi_miqat_checksum_method_prayertimes_next_prayer(
     ): Int
@@ -730,7 +734,11 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_miqat_fn_method_prayertimes_ishaa(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): Long
+    external fun uniffi_miqat_fn_method_prayertimes_last_third_of_night(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): Long
     external fun uniffi_miqat_fn_method_prayertimes_maghrib(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): Long
+    external fun uniffi_miqat_fn_method_prayertimes_midnight(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): Long
     external fun uniffi_miqat_fn_method_prayertimes_next_prayer(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
@@ -895,7 +903,13 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_miqat_checksum_method_prayertimes_ishaa() != 11283) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_miqat_checksum_method_prayertimes_last_third_of_night() != 59110) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_miqat_checksum_method_prayertimes_maghrib() != 52189) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_miqat_checksum_method_prayertimes_midnight() != 36305) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_miqat_checksum_method_prayertimes_next_prayer() != 42342) {
@@ -1635,7 +1649,11 @@ public interface PrayerTimesInterface {
     
     fun `ishaa`(): kotlin.Long
     
+    fun `lastThirdOfNight`(): kotlin.Long
+    
     fun `maghrib`(): kotlin.Long
+    
+    fun `midnight`(): kotlin.Long
     
     fun `nextPrayer`(): Prayer
     
@@ -1831,11 +1849,37 @@ open class PrayerTimes: Disposable, AutoCloseable, PrayerTimesInterface
     }
     
 
+    override fun `lastThirdOfNight`(): kotlin.Long {
+            return FfiConverterLong.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_miqat_fn_method_prayertimes_last_third_of_night(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
     override fun `maghrib`(): kotlin.Long {
             return FfiConverterLong.lift(
     callWithHandle {
     uniffiRustCall() { _status ->
     UniffiLib.uniffi_miqat_fn_method_prayertimes_maghrib(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    override fun `midnight`(): kotlin.Long {
+            return FfiConverterLong.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_miqat_fn_method_prayertimes_midnight(
         it,
         _status)
 }
@@ -2036,6 +2080,12 @@ data class Coordinates (
     val `latitude`: kotlin.Double
     , 
     val `longitude`: kotlin.Double
+    , 
+    /**
+     * Elevation above sea level, in metres. Corrects sunrise and sunset for
+     * the horizon dip; pass 0.0 for sea level.
+     */
+    val `elevation`: kotlin.Double
     
 ){
     
@@ -2054,17 +2104,20 @@ public object FfiConverterTypeCoordinates: FfiConverterRustBuffer<Coordinates> {
         return Coordinates(
             FfiConverterDouble.read(buf),
             FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
         )
     }
 
     override fun allocationSize(value: Coordinates) = (
             FfiConverterDouble.allocationSize(value.`latitude`) +
-            FfiConverterDouble.allocationSize(value.`longitude`)
+            FfiConverterDouble.allocationSize(value.`longitude`) +
+            FfiConverterDouble.allocationSize(value.`elevation`)
     )
 
     override fun write(value: Coordinates, buf: ByteBuffer) {
             FfiConverterDouble.write(value.`latitude`, buf)
             FfiConverterDouble.write(value.`longitude`, buf)
+            FfiConverterDouble.write(value.`elevation`, buf)
     }
 }
 

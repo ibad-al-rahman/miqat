@@ -84,6 +84,14 @@ impl PrayerTimes {
         self.fajr_tomorrow
     }
 
+    pub fn midnight(&self) -> i64 {
+        self.inner.midnight().timestamp()
+    }
+
+    pub fn last_third_of_night(&self) -> i64 {
+        self.inner.last_third_of_night().timestamp()
+    }
+
     pub fn current_prayer(&self) -> Prayer {
         self.inner.current()
     }
@@ -94,6 +102,22 @@ impl PrayerTimes {
 
     pub fn hijri_date(&self) -> HijriDate {
         self.hijri_date
+    }
+}
+
+impl PrayerTimes {
+    fn from_inner(inner: miqat::PrayerTimes, date: chrono::NaiveDate) -> Self {
+        PrayerTimes {
+            fajr: inner.time(Prayer::Fajr).timestamp(),
+            sunrise: inner.time(Prayer::Sunrise).timestamp(),
+            dhuhr: inner.time(Prayer::Dhuhr).timestamp(),
+            asr: inner.time(Prayer::Asr).timestamp(),
+            maghrib: inner.time(Prayer::Maghrib).timestamp(),
+            ishaa: inner.time(Prayer::Ishaa).timestamp(),
+            fajr_tomorrow: inner.time(Prayer::FajrTomorrow).timestamp(),
+            hijri_date: miqat::HijriDate::from_gregorian(date),
+            inner,
+        }
     }
 }
 
@@ -122,20 +146,17 @@ mod tests {
         assert_eq!(via_params.maghrib(), via_method.maghrib());
         assert_eq!(via_params.ishaa(), via_method.ishaa());
     }
-}
 
-impl PrayerTimes {
-    fn from_inner(inner: miqat::PrayerTimes, date: chrono::NaiveDate) -> Self {
-        PrayerTimes {
-            fajr: inner.time(Prayer::Fajr).timestamp(),
-            sunrise: inner.time(Prayer::Sunrise).timestamp(),
-            dhuhr: inner.time(Prayer::Dhuhr).timestamp(),
-            asr: inner.time(Prayer::Asr).timestamp(),
-            maghrib: inner.time(Prayer::Maghrib).timestamp(),
-            ishaa: inner.time(Prayer::Ishaa).timestamp(),
-            fajr_tomorrow: inner.time(Prayer::FajrTomorrow).timestamp(),
-            hijri_date: miqat::HijriDate::from_gregorian(date),
-            inner,
-        }
+    #[test]
+    fn night_times_are_exposed_as_timestamps() {
+        // 2026-01-01T00:00:00Z; Beirut maghrib 14:45 UTC, next fajr 03:07 UTC
+        let timestamp = 1_767_225_600;
+        let provider = Provider::DarElFatwa(miqat::ProviderCity::Beirut);
+        let times = PrayerTimes::from_precomputed(timestamp, provider);
+
+        // 20:56:00 UTC
+        assert_eq!(times.midnight(), 1_767_300_960);
+        // 22:59:40 UTC
+        assert_eq!(times.last_third_of_night(), 1_767_308_380);
     }
 }
