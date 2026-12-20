@@ -8,6 +8,7 @@ use crate::astronomy::solar::SolarTime;
 use crate::astronomy::unit::Angle;
 use crate::astronomy::unit::Coordinates;
 use crate::astronomy::unit::Stride;
+use crate::models::adjustments::TimeAdjustment;
 use crate::models::ishaa_parameter::IshaaParameter;
 use crate::models::parameters::Parameters;
 use crate::models::prayer::Prayer;
@@ -139,6 +140,20 @@ impl PrayerTimes {
             Prayer::Maghrib => self.maghrib,
             Prayer::Ishaa => self.ishaa,
             Prayer::FajrTomorrow => self.fajr_tomorrow,
+        }
+    }
+
+    /// Shifts each prayer by its offset in minutes; tomorrow's fajr uses the
+    /// fajr offset. Works the same for computed and precomputed times.
+    pub fn adjusted(self, adjustments: TimeAdjustment) -> PrayerTimes {
+        PrayerTimes {
+            fajr: self.fajr.adjust_time(adjustments.fajr),
+            sunrise: self.sunrise.adjust_time(adjustments.sunrise),
+            dhuhr: self.dhuhr.adjust_time(adjustments.dhuhr),
+            asr: self.asr.adjust_time(adjustments.asr),
+            maghrib: self.maghrib.adjust_time(adjustments.maghrib),
+            ishaa: self.ishaa.adjust_time(adjustments.ishaa),
+            fajr_tomorrow: self.fajr_tomorrow.adjust_time(adjustments.fajr),
         }
     }
 
@@ -481,5 +496,66 @@ mod tests {
         assert!(pt.time(Prayer::Maghrib) < pt.midnight());
         assert!(pt.midnight() < pt.last_third_of_night());
         assert!(pt.last_third_of_night() < pt.time(Prayer::FajrTomorrow));
+    }
+
+    #[test]
+    fn adjusted_shifts_each_precomputed_prayer_by_its_minutes() {
+        let adjustments = TimeAdjustment {
+            fajr: -2,
+            sunrise: 1,
+            dhuhr: 3,
+            asr: -4,
+            maghrib: 5,
+            ishaa: -6,
+        };
+        let pt = beirut(NaiveDate::from_ymd_opt(2026, 1, 1).unwrap()).adjusted(adjustments);
+
+        let at = |d, h, m| Utc.with_ymd_and_hms(2026, 1, d, h, m, 0).unwrap();
+        assert_eq!(pt.time(Prayer::Fajr), at(1, 3, 5));
+        assert_eq!(pt.time(Prayer::Sunrise), at(1, 4, 44));
+        assert_eq!(pt.time(Prayer::Dhuhr), at(1, 9, 44));
+        assert_eq!(pt.time(Prayer::Asr), at(1, 12, 17));
+        assert_eq!(pt.time(Prayer::Maghrib), at(1, 14, 50));
+        assert_eq!(pt.time(Prayer::Ishaa), at(1, 16, 1));
+        assert_eq!(pt.time(Prayer::FajrTomorrow), at(2, 3, 5));
+    }
+
+    #[test]
+    fn adjusting_the_result_matches_adjusting_through_parameters() {
+        let adjustments = TimeAdjustment {
+            fajr: -3,
+            sunrise: 2,
+            dhuhr: 1,
+            asr: -1,
+            maghrib: 4,
+            ishaa: -5,
+        };
+        let date = NaiveDate::from_ymd_opt(2026, 1, 1).unwrap();
+        let places = [
+            Coordinates::new(21.4225, 39.8262),
+            Coordinates::new(51.5072, -0.1276),
+            Coordinates::new(59.91, 10.75),
+        ];
+        let methods = [
+            Method::MuslimWorldLeague,
+            Method::Egyptian,
+            Method::UmmAlQura,
+            Method::MoonsightingCommittee,
+            Method::NorthAmerica,
+            Method::Singapore,
+        ];
+
+        for coordinates in places {
+            for method in methods {
+                let mut with_params = method.parameters();
+                with_params.adjustments = adjustments;
+                let expected = PrayerTimes::computed(date, coordinates, with_params);
+
+                let actual = PrayerTimes::computed(date, coordinates, method.parameters())
+                    .adjusted(adjustments);
+
+                assert_eq!(actual, expected, "{method:?} at {coordinates:?}");
+            }
+        }
     }
 }

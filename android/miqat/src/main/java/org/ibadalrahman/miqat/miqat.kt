@@ -710,11 +710,11 @@ internal object UniffiLib {
     ): Long
     external fun uniffi_miqat_fn_free_prayertimes(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
-    external fun uniffi_miqat_fn_constructor_prayertimes_from_method(`dateUtcTimestampSecs`: Long,`coordinates`: RustBuffer.ByValue,`method`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_miqat_fn_constructor_prayertimes_from_method(`dateUtcTimestampSecs`: Long,`coordinates`: RustBuffer.ByValue,`method`: RustBuffer.ByValue,`adjustments`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): Long
     external fun uniffi_miqat_fn_constructor_prayertimes_from_parameters(`dateUtcTimestampSecs`: Long,`coordinates`: RustBuffer.ByValue,`parameters`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): Long
-    external fun uniffi_miqat_fn_constructor_prayertimes_from_precomputed(`dateUtcTimestampSecs`: Long,`provider`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_miqat_fn_constructor_prayertimes_from_precomputed(`dateUtcTimestampSecs`: Long,`provider`: RustBuffer.ByValue,`adjustments`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): Long
     external fun uniffi_miqat_fn_method_prayertimes_asr(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): Long
@@ -907,13 +907,13 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_miqat_checksum_constructor_hijridateinfo_from_timestamp() != 36053) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_miqat_checksum_constructor_prayertimes_from_method() != 953) {
+    if (lib.uniffi_miqat_checksum_constructor_prayertimes_from_method() != 57806) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_miqat_checksum_constructor_prayertimes_from_parameters() != 30632) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_miqat_checksum_constructor_prayertimes_from_precomputed() != 28190) {
+    if (lib.uniffi_miqat_checksum_constructor_prayertimes_from_precomputed() != 45698) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
 }
@@ -1877,12 +1877,15 @@ open class PrayerTimes: Disposable, AutoCloseable, PrayerTimesInterface
 
     
     companion object {
-         fun `fromMethod`(`dateUtcTimestampSecs`: kotlin.Long, `coordinates`: Coordinates, `method`: Method): PrayerTimes {
+        
+    /**
+     * `adjustments` shifts each prayer by whole minutes after calculation.
+     */ fun `fromMethod`(`dateUtcTimestampSecs`: kotlin.Long, `coordinates`: Coordinates, `method`: Method, `adjustments`: TimeAdjustment? = null): PrayerTimes {
             return FfiConverterTypePrayerTimes.lift(
     uniffiRustCall() { _status ->
     UniffiLib.uniffi_miqat_fn_constructor_prayertimes_from_method(
     
-        FfiConverterLong.lower(`dateUtcTimestampSecs`),FfiConverterTypeCoordinates.lower(`coordinates`),FfiConverterTypeMethod.lower(`method`),_status)
+        FfiConverterLong.lower(`dateUtcTimestampSecs`),FfiConverterTypeCoordinates.lower(`coordinates`),FfiConverterTypeMethod.lower(`method`),FfiConverterOptionalTypeTimeAdjustment.lower(`adjustments`),_status)
 }
     )
     }
@@ -1899,12 +1902,15 @@ open class PrayerTimes: Disposable, AutoCloseable, PrayerTimesInterface
     }
     
 
-         fun `fromPrecomputed`(`dateUtcTimestampSecs`: kotlin.Long, `provider`: Provider): PrayerTimes {
+        
+    /**
+     * `adjustments` shifts each prayer by whole minutes from the published table.
+     */ fun `fromPrecomputed`(`dateUtcTimestampSecs`: kotlin.Long, `provider`: Provider, `adjustments`: TimeAdjustment? = null): PrayerTimes {
             return FfiConverterTypePrayerTimes.lift(
     uniffiRustCall() { _status ->
     UniffiLib.uniffi_miqat_fn_constructor_prayertimes_from_precomputed(
     
-        FfiConverterLong.lower(`dateUtcTimestampSecs`),FfiConverterTypeProvider.lower(`provider`),_status)
+        FfiConverterLong.lower(`dateUtcTimestampSecs`),FfiConverterTypeProvider.lower(`provider`),FfiConverterOptionalTypeTimeAdjustment.lower(`adjustments`),_status)
 }
     )
     }
@@ -2573,6 +2579,38 @@ public object FfiConverterOptionalLong: FfiConverterRustBuffer<kotlin.Long?> {
         } else {
             buf.put(1)
             FfiConverterLong.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeTimeAdjustment: FfiConverterRustBuffer<TimeAdjustment?> {
+    override fun read(buf: ByteBuffer): TimeAdjustment? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeTimeAdjustment.read(buf)
+    }
+
+    override fun allocationSize(value: TimeAdjustment?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeTimeAdjustment.allocationSize(value)
+        }
+    }
+
+    override fun write(value: TimeAdjustment?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeTimeAdjustment.write(value, buf)
         }
     }
 }
