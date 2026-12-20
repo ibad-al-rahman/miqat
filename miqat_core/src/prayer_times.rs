@@ -158,53 +158,6 @@ impl PrayerTimes {
         self.fajr_tomorrow.signed_duration_since(self.maghrib)
     }
 
-    pub fn current(&self) -> Prayer {
-        self.current_time(Utc::now()).expect("Out of bounds")
-    }
-
-    pub fn next(&self) -> Prayer {
-        match self.current() {
-            Prayer::Fajr => Prayer::Sunrise,
-            Prayer::Sunrise => Prayer::Dhuhr,
-            Prayer::Dhuhr => Prayer::Asr,
-            Prayer::Asr => Prayer::Maghrib,
-            Prayer::Maghrib => Prayer::Ishaa,
-            Prayer::Ishaa | Prayer::FajrTomorrow => Prayer::FajrTomorrow,
-        }
-    }
-
-    pub fn time_remaining(&self) -> (u32, u32) {
-        let next_time = self.time(self.next());
-        let now = Utc::now();
-        let now_to_next = next_time.signed_duration_since(now).num_seconds() as f64;
-        let whole: f64 = now_to_next / 60.0 / 60.0;
-        let fract = whole.fract();
-        let hours = whole.trunc() as u32;
-        let minutes = (fract * 60.0).round() as u32;
-
-        (hours, minutes)
-    }
-
-    fn current_time(&self, time: DateTime<Utc>) -> Option<Prayer> {
-        if self.fajr_tomorrow.signed_duration_since(time).num_seconds() <= 0 {
-            Some(Prayer::FajrTomorrow)
-        } else if self.ishaa.signed_duration_since(time).num_seconds() <= 0 {
-            Some(Prayer::Ishaa)
-        } else if self.maghrib.signed_duration_since(time).num_seconds() <= 0 {
-            Some(Prayer::Maghrib)
-        } else if self.asr.signed_duration_since(time).num_seconds() <= 0 {
-            Some(Prayer::Asr)
-        } else if self.dhuhr.signed_duration_since(time).num_seconds() <= 0 {
-            Some(Prayer::Dhuhr)
-        } else if self.sunrise.signed_duration_since(time).num_seconds() <= 0 {
-            Some(Prayer::Sunrise)
-        } else if self.fajr.signed_duration_since(time).num_seconds() <= 0 {
-            Some(Prayer::Fajr)
-        } else {
-            None
-        }
-    }
-
     fn calculate_fajr(
         parameters: Parameters,
         solar_time: SolarTime,
@@ -320,95 +273,6 @@ mod tests {
     use crate::precomputed::provider::ProviderCity;
     use crate::{Mazhab, Method};
     use chrono::{NaiveDate, TimeZone, Utc};
-
-    #[test]
-    fn current_prayer_should_be_fajr() {
-        // Given the above DateTime, the Fajr prayer is at 2015-07-12T08:42:00Z
-        let local_date = NaiveDate::from_ymd_opt(2015, 7, 12).expect("Invalid date provided");
-        let params = Method::NorthAmerica.parameters();
-        let coordinates = Coordinates::new(35.7750, -78.6336);
-        let times = PrayerTimes::computed(local_date, coordinates, params);
-        let current_prayer_time = local_date.and_hms_opt(9, 0, 0).unwrap().and_utc();
-
-        assert_eq!(times.current_time(current_prayer_time), Some(Prayer::Fajr));
-    }
-
-    #[test]
-    fn current_prayer_should_be_sunrise() {
-        // Given the below DateTime, sunrise is at 2015-07-12T10:08:00Z
-        let local_date = NaiveDate::from_ymd_opt(2015, 7, 12).expect("Invalid date provided");
-        let params = Method::NorthAmerica.parameters();
-        let coordinates = Coordinates::new(35.7750, -78.6336);
-        let times = PrayerTimes::computed(local_date, coordinates, params);
-        let current_prayer_time = local_date.and_hms_opt(11, 0, 0).unwrap().and_utc();
-
-        assert_eq!(
-            times.current_time(current_prayer_time),
-            Some(Prayer::Sunrise)
-        );
-    }
-
-    #[test]
-    fn current_prayer_should_be_dhuhr() {
-        // Given the above DateTime, dhuhr prayer is at 2015-07-12T17:21:00Z
-        let local_date = NaiveDate::from_ymd_opt(2015, 7, 12).expect("Invalid date provided");
-        let params = Method::NorthAmerica.parameters();
-        let coordinates = Coordinates::new(35.7750, -78.6336);
-        let times = PrayerTimes::computed(local_date, coordinates, params);
-        let current_prayer_time = local_date.and_hms_opt(19, 0, 0).unwrap().and_utc();
-
-        assert_eq!(times.current_time(current_prayer_time), Some(Prayer::Dhuhr));
-    }
-
-    #[test]
-    fn current_prayer_should_be_asr() {
-        // Given the below DateTime, asr is at 2015-07-12T22:22:00Z
-        let local_date = NaiveDate::from_ymd_opt(2015, 7, 12).expect("Invalid date provided");
-        let params = Method::NorthAmerica.parameters();
-        let coordinates = Coordinates::new(35.7750, -78.6336);
-        let times = PrayerTimes::computed(local_date, coordinates, params);
-        let current_prayer_time = local_date.and_hms_opt(22, 26, 0).unwrap().and_utc();
-
-        assert_eq!(times.current_time(current_prayer_time), Some(Prayer::Asr));
-    }
-
-    #[test]
-    fn current_prayer_should_be_maghrib() {
-        // Given the below DateTime, maghrib is at 2015-07-13T00:32:00Z
-        let local_date = NaiveDate::from_ymd_opt(2015, 7, 12).expect("Invalid data provided");
-        let params = Method::NorthAmerica.parameters();
-        let coordinates = Coordinates::new(35.7750, -78.6336);
-        let times = PrayerTimes::computed(local_date, coordinates, params);
-        let current_prayer_time = Utc.with_ymd_and_hms(2015, 7, 13, 1, 0, 0).unwrap();
-
-        assert_eq!(
-            times.current_time(current_prayer_time),
-            Some(Prayer::Maghrib)
-        );
-    }
-
-    #[test]
-    fn current_prayer_should_be_ishaa() {
-        // Given the below DateTime, ishaa is at 2015-07-13T01:57:00Z
-        let local_date = NaiveDate::from_ymd_opt(2015, 7, 12).expect("Invalid date provided");
-        let params = Method::NorthAmerica.parameters();
-        let coordinates = Coordinates::new(35.7750, -78.6336);
-        let times = PrayerTimes::computed(local_date, coordinates, params);
-        let current_prayer_time = Utc.with_ymd_and_hms(2015, 7, 13, 2, 0, 0).unwrap();
-
-        assert_eq!(times.current_time(current_prayer_time), Some(Prayer::Ishaa));
-    }
-
-    #[test]
-    fn current_prayer_should_be_none() {
-        let local_date = NaiveDate::from_ymd_opt(2015, 7, 12).expect("Invalid data provided");
-        let params = Method::NorthAmerica.parameters();
-        let coordinates = Coordinates::new(35.7750, -78.6336);
-        let times = PrayerTimes::computed(local_date, coordinates, params);
-        let current_prayer_time = local_date.and_hms_opt(8, 0, 0).unwrap().and_utc();
-
-        assert_eq!(times.current_time(current_prayer_time), None);
-    }
 
     #[test]
     fn calculate_times_for_moonsighting_method() {
@@ -589,23 +453,6 @@ mod tests {
     }
 
     #[test]
-    fn current_prayer_fajr() {
-        let date = NaiveDate::from_ymd_opt(2026, 1, 1).unwrap();
-        let pt = beirut(date);
-        // Time between fajr (3:07) and sunrise (4:43) → current = Fajr
-        let t = Utc.with_ymd_and_hms(2026, 1, 1, 3, 30, 0).unwrap();
-        assert_eq!(pt.current_time(t), Some(Prayer::Fajr));
-    }
-
-    #[test]
-    fn current_prayer_none_before_fajr() {
-        let date = NaiveDate::from_ymd_opt(2026, 1, 1).unwrap();
-        let pt = beirut(date);
-        let t = Utc.with_ymd_and_hms(2026, 1, 1, 2, 0, 0).unwrap();
-        assert_eq!(pt.current_time(t), None);
-    }
-
-    #[test]
     fn midnight_is_halfway_between_maghrib_and_fajr_tomorrow() {
         // Maghrib 14:45, next fajr 03:07 → night is 12h22m, half is 6h11m
         let pt = beirut(NaiveDate::from_ymd_opt(2026, 1, 1).unwrap());
@@ -634,14 +481,5 @@ mod tests {
         assert!(pt.time(Prayer::Maghrib) < pt.midnight());
         assert!(pt.midnight() < pt.last_third_of_night());
         assert!(pt.last_third_of_night() < pt.time(Prayer::FajrTomorrow));
-    }
-
-    #[test]
-    fn current_prayer_ishaa() {
-        let date = NaiveDate::from_ymd_opt(2026, 1, 1).unwrap();
-        let pt = beirut(date);
-        // After ishaa (16:07 UTC) → current = Ishaa
-        let t = Utc.with_ymd_and_hms(2026, 1, 1, 20, 0, 0).unwrap();
-        assert_eq!(pt.current_time(t), Some(Prayer::Ishaa));
     }
 }

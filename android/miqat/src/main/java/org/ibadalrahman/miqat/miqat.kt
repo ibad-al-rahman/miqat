@@ -650,8 +650,6 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_miqat_checksum_method_prayertimes_asr(
     ): Int
-    external fun uniffi_miqat_checksum_method_prayertimes_current_prayer(
-    ): Int
     external fun uniffi_miqat_checksum_method_prayertimes_dhuhr(
     ): Int
     external fun uniffi_miqat_checksum_method_prayertimes_fajr(
@@ -667,8 +665,6 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_miqat_checksum_method_prayertimes_maghrib(
     ): Int
     external fun uniffi_miqat_checksum_method_prayertimes_midnight(
-    ): Int
-    external fun uniffi_miqat_checksum_method_prayertimes_next_prayer(
     ): Int
     external fun uniffi_miqat_checksum_method_prayertimes_sunrise(
     ): Int
@@ -722,8 +718,6 @@ internal object UniffiLib {
     ): Long
     external fun uniffi_miqat_fn_method_prayertimes_asr(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): Long
-    external fun uniffi_miqat_fn_method_prayertimes_current_prayer(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
-    ): RustBuffer.ByValue
     external fun uniffi_miqat_fn_method_prayertimes_dhuhr(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): Long
     external fun uniffi_miqat_fn_method_prayertimes_fajr(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
@@ -740,8 +734,6 @@ internal object UniffiLib {
     ): Long
     external fun uniffi_miqat_fn_method_prayertimes_midnight(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): Long
-    external fun uniffi_miqat_fn_method_prayertimes_next_prayer(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
-    ): RustBuffer.ByValue
     external fun uniffi_miqat_fn_method_prayertimes_sunrise(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): Long
     external fun uniffi_miqat_fn_func_events_for_gregorian_year(`gregorianYear`: Int,uniffi_out_err: UniffiRustCallStatus, 
@@ -885,9 +877,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_miqat_checksum_method_prayertimes_asr() != 64685) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_miqat_checksum_method_prayertimes_current_prayer() != 51578) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
     if (lib.uniffi_miqat_checksum_method_prayertimes_dhuhr() != 1215) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -910,9 +899,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_miqat_checksum_method_prayertimes_midnight() != 36305) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_miqat_checksum_method_prayertimes_next_prayer() != 42342) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_miqat_checksum_method_prayertimes_sunrise() != 23093) {
@@ -1637,8 +1623,6 @@ public interface PrayerTimesInterface {
     
     fun `asr`(): kotlin.Long
     
-    fun `currentPrayer`(): Prayer
-    
     fun `dhuhr`(): kotlin.Long
     
     fun `fajr`(): kotlin.Long
@@ -1654,8 +1638,6 @@ public interface PrayerTimesInterface {
     fun `maghrib`(): kotlin.Long
     
     fun `midnight`(): kotlin.Long
-    
-    fun `nextPrayer`(): Prayer
     
     fun `sunrise`(): kotlin.Long
     
@@ -1771,19 +1753,6 @@ open class PrayerTimes: Disposable, AutoCloseable, PrayerTimesInterface
     }
     
 
-    override fun `currentPrayer`(): Prayer {
-            return FfiConverterTypePrayer.lift(
-    callWithHandle {
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_miqat_fn_method_prayertimes_current_prayer(
-        it,
-        _status)
-}
-    }
-    )
-    }
-    
-
     override fun `dhuhr`(): kotlin.Long {
             return FfiConverterLong.lift(
     callWithHandle {
@@ -1880,19 +1849,6 @@ open class PrayerTimes: Disposable, AutoCloseable, PrayerTimesInterface
     callWithHandle {
     uniffiRustCall() { _status ->
     UniffiLib.uniffi_miqat_fn_method_prayertimes_midnight(
-        it,
-        _status)
-}
-    }
-    )
-    }
-    
-
-    override fun `nextPrayer`(): Prayer {
-            return FfiConverterTypePrayer.lift(
-    callWithHandle {
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_miqat_fn_method_prayertimes_next_prayer(
         it,
         _status)
 }

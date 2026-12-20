@@ -685,8 +685,6 @@ public protocol PrayerTimesProtocol: AnyObject, Sendable {
     
     func asr()  -> Int64
     
-    func currentPrayer()  -> Prayer
-    
     func dhuhr()  -> Int64
     
     func fajr()  -> Int64
@@ -702,8 +700,6 @@ public protocol PrayerTimesProtocol: AnyObject, Sendable {
     func maghrib()  -> Int64
     
     func midnight()  -> Int64
-    
-    func nextPrayer()  -> Prayer
     
     func sunrise()  -> Int64
     
@@ -798,14 +794,6 @@ open func asr() -> Int64  {
 })
 }
     
-open func currentPrayer() -> Prayer  {
-    return try!  FfiConverterTypePrayer_lift(try! rustCall() {
-    uniffi_miqat_fn_method_prayertimes_current_prayer(
-            self.uniffiCloneHandle(),$0
-    )
-})
-}
-    
 open func dhuhr() -> Int64  {
     return try!  FfiConverterInt64.lift(try! rustCall() {
     uniffi_miqat_fn_method_prayertimes_dhuhr(
@@ -865,14 +853,6 @@ open func maghrib() -> Int64  {
 open func midnight() -> Int64  {
     return try!  FfiConverterInt64.lift(try! rustCall() {
     uniffi_miqat_fn_method_prayertimes_midnight(
-            self.uniffiCloneHandle(),$0
-    )
-})
-}
-    
-open func nextPrayer() -> Prayer  {
-    return try!  FfiConverterTypePrayer_lift(try! rustCall() {
-    uniffi_miqat_fn_method_prayertimes_next_prayer(
             self.uniffiCloneHandle(),$0
     )
 })
@@ -2142,9 +2122,6 @@ private let initializationResult: InitializationResult = {
     if (uniffi_miqat_checksum_method_prayertimes_asr() != 64685) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_miqat_checksum_method_prayertimes_current_prayer() != 51578) {
-        return InitializationResult.apiChecksumMismatch
-    }
     if (uniffi_miqat_checksum_method_prayertimes_dhuhr() != 1215) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -2167,9 +2144,6 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_miqat_checksum_method_prayertimes_midnight() != 36305) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_miqat_checksum_method_prayertimes_next_prayer() != 42342) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_miqat_checksum_method_prayertimes_sunrise() != 23093) {
