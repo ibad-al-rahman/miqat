@@ -162,7 +162,10 @@ impl SolarTime {
         }
     }
 
-    pub fn time_for_solar_angle(&self, angle: Angle, after_transit: bool) -> DateTime<Utc> {
+    /// Time at which the sun is at `angle` relative to the horizon, before or
+    /// after transit. `None` when the sun never reaches that angle on this day,
+    /// e.g. 18° below the horizon in a high-latitude summer.
+    pub fn time_for_solar_angle(&self, angle: Angle, after_transit: bool) -> Option<DateTime<Utc>> {
         let hours = ops::corrected_hour_angle(
             self.approx_transit,
             angle,
@@ -177,7 +180,7 @@ impl SolarTime {
             self.next_solar.declination,
         );
 
-        SolarTime::setting_hour(hours, &self.date).unwrap()
+        SolarTime::setting_hour(hours, &self.date)
     }
 
     pub fn afternoon(&self, shadow_length: f64) -> DateTime<Utc> {
@@ -187,6 +190,7 @@ impl SolarTime {
         let angle = Angle::from_radians((1.0 / inverse).atan());
 
         self.time_for_solar_angle(angle, true)
+            .expect("the sun always reaches the asr altitude outside polar regions")
     }
 
     /// Turns fractional hours after `date`'s midnight into a time rounded to the
@@ -312,8 +316,8 @@ mod tests {
             .expect("Invalida date and time provided");
         let solar = SolarTime::new(date, coordinates);
         let angle = Angle::new(-6.0);
-        let twilight_start = solar.time_for_solar_angle(angle, false);
-        let twilight_end = solar.time_for_solar_angle(angle, true);
+        let twilight_start = solar.time_for_solar_angle(angle, false).unwrap();
+        let twilight_end = solar.time_for_solar_angle(angle, true).unwrap();
 
         assert_eq!(twilight_start.format("%-k:%M").to_string(), "9:38");
         assert_eq!(twilight_end.format("%-k:%M").to_string(), "1:02");
@@ -356,6 +360,17 @@ mod tests {
         );
 
         assert_eq!(sunrise_time, 10.131_800_480_632_85);
+    }
+
+    #[test]
+    fn time_for_solar_angle_is_none_when_the_sun_never_reaches_the_angle() {
+        // London, 21 June: the sun never gets 18° below the horizon.
+        let date = Utc.with_ymd_and_hms(2026, 6, 21, 0, 0, 0).unwrap();
+        let solar = SolarTime::new(date, Coordinates::new(51.5072, -0.1276));
+        let angle = Angle::new(-18.0);
+
+        assert_eq!(solar.time_for_solar_angle(angle, false), None);
+        assert_eq!(solar.time_for_solar_angle(angle, true), None);
     }
 
     #[test]
