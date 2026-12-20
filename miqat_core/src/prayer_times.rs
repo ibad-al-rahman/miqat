@@ -622,13 +622,15 @@ mod tests {
     }
 
     #[test]
-    fn computed_handles_every_day_of_the_year_below_the_polar_circle() {
+    fn computed_handles_every_day_of_the_year_outside_the_polar_circles() {
         let places = [
             ("Toronto", Coordinates::new(43.6532, -79.3832)),
             ("Paris", Coordinates::new(48.8566, 2.3522)),
             ("London", Coordinates::new(51.5072, -0.1276)),
             ("Berlin", Coordinates::new(52.52, 13.405)),
             ("Oslo", Coordinates::new(59.9139, 10.7522)),
+            ("Jakarta", Coordinates::new(-6.2088, 106.8456)),
+            ("Sydney", Coordinates::new(-33.8688, 151.2093)),
         ];
         let methods = [
             Method::MuslimWorldLeague,

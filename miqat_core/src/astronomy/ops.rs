@@ -440,7 +440,12 @@ pub fn days_since_solstice(day_of_year: u32, year: u32, latitude: f64) -> u32 {
         }
     } else {
         let southern_offset = if is_leap_year(year) { 173 } else { 172 };
-        (day_of_year - southern_offset) + days_in_year
+
+        if day_of_year >= southern_offset {
+            day_of_year - southern_offset
+        } else {
+            day_of_year + days_in_year - southern_offset
+        }
     }
 }
 
@@ -599,5 +604,24 @@ mod tests {
         );
 
         assert_eq!(celestial_body.degrees, -0.90061562155943208);
+    }
+
+    #[test]
+    fn days_since_solstice_counts_from_the_december_solstice_in_the_north() {
+        assert_eq!(days_since_solstice(1, 2026, 21.4), 11);
+        assert_eq!(days_since_solstice(355, 2026, 21.4), 0);
+        assert_eq!(days_since_solstice(365, 2026, 21.4), 10);
+    }
+
+    #[test]
+    fn days_since_solstice_counts_from_the_june_solstice_in_the_south() {
+        assert_eq!(days_since_solstice(1, 2026, -6.2), 194);
+        assert_eq!(days_since_solstice(171, 2026, -6.2), 364);
+        assert_eq!(days_since_solstice(172, 2026, -6.2), 0);
+        assert_eq!(days_since_solstice(300, 2026, -6.2), 128);
+        assert_eq!(days_since_solstice(365, 2026, -6.2), 193);
+        // Leap year: the solstice is day 173 and the year has 366 days.
+        assert_eq!(days_since_solstice(1, 2028, -6.2), 194);
+        assert_eq!(days_since_solstice(173, 2028, -6.2), 0);
     }
 }
