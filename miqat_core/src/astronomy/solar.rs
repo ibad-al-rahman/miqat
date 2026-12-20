@@ -4,6 +4,7 @@ use crate::astronomy::unit::Coordinates;
 use crate::astronomy::unit::Stride;
 use chrono::DateTime;
 use chrono::Datelike;
+use chrono::Duration;
 use chrono::TimeZone;
 use chrono::Utc;
 
@@ -188,50 +189,17 @@ impl SolarTime {
         self.time_for_solar_angle(angle, true)
     }
 
+    /// Turns fractional hours after `date`'s midnight into a time rounded to the
+    /// nearest minute. Hours outside 0..24 land on the previous or next day, and
+    /// rounding up from 23:59:30 rolls over to the next day. Returns `None` when
+    /// the hour is undefined, e.g. the sun never reaches the requested angle.
     fn setting_hour(value: f64, date: &DateTime<Utc>) -> Option<DateTime<Utc>> {
-        if value.is_normal() {
-            let calculated_hours = value.floor();
-            let calculated_minutes = ((value - calculated_hours) * 60.0).floor();
-            let calculated_seconds =
-                ((value - (calculated_hours + calculated_minutes / 60.0)) * 60.0 * 60.0).floor();
-
-            let (adjusted_hour, adjusted_date) = SolarTime::hour_adjustment(calculated_hours, date);
-
-            // Round to the nearest minute
-            let adjusted_mins = (calculated_minutes + calculated_seconds / 60.0).round() as u32;
-            let adjusted_secs: u32 = 0;
-
-            let (hour, mins, secs) = if adjusted_mins > 59 {
-                (adjusted_hour + 1, 0, adjusted_secs)
-            } else {
-                (adjusted_hour, adjusted_mins, adjusted_secs)
-            };
-
-            Utc.with_ymd_and_hms(
-                adjusted_date.year(),
-                adjusted_date.month(),
-                adjusted_date.day(),
-                hour,
-                mins,
-                secs,
-            )
-            .single()
-        } else {
-            None
+        if !value.is_finite() {
+            return None;
         }
-    }
-
-    fn hour_adjustment(calculated_hours: f64, date: &DateTime<Utc>) -> (u32, DateTime<Utc>) {
-        // Adjust the hour to be within 0..=23,
-        // wrapping around as needed; otherwise
-        // chrono method will panic.
-        if calculated_hours < 0.0 {
-            ((calculated_hours + 24.0) as u32, date.yesterday())
-        } else if calculated_hours >= 24.0 {
-            ((calculated_hours - 24.0) as u32, date.tomorrow())
-        } else {
-            (calculated_hours as u32, *date)
-        }
+        let midnight = date.date_naive().and_hms_opt(0, 0, 0)?.and_utc();
+        let minutes = (value * 60.0).round() as i64;
+        midnight.checked_add_signed(Duration::minutes(minutes))
     }
 }
 
@@ -388,5 +356,38 @@ mod tests {
         );
 
         assert_eq!(sunrise_time, 10.131_800_480_632_85);
+    }
+
+    #[test]
+    fn setting_hour_rolls_over_to_the_next_day_when_rounding_reaches_midnight() {
+        let date = Utc.with_ymd_and_hms(2026, 4, 14, 0, 0, 0).unwrap();
+        // 23:59:35
+        let hours = 23.0 + 59.0 / 60.0 + 35.0 / 3600.0;
+
+        assert_eq!(
+            SolarTime::setting_hour(hours, &date),
+            Some(Utc.with_ymd_and_hms(2026, 4, 15, 0, 0, 0).unwrap())
+        );
+    }
+
+    #[test]
+    fn setting_hour_wraps_hours_outside_the_day() {
+        let date = Utc.with_ymd_and_hms(2026, 4, 14, 0, 0, 0).unwrap();
+
+        assert_eq!(
+            SolarTime::setting_hour(-0.5, &date),
+            Some(Utc.with_ymd_and_hms(2026, 4, 13, 23, 30, 0).unwrap())
+        );
+        assert_eq!(
+            SolarTime::setting_hour(24.25, &date),
+            Some(Utc.with_ymd_and_hms(2026, 4, 15, 0, 15, 0).unwrap())
+        );
+    }
+
+    #[test]
+    fn setting_hour_is_none_for_an_undefined_hour() {
+        let date = Utc.with_ymd_and_hms(2026, 4, 14, 0, 0, 0).unwrap();
+
+        assert_eq!(SolarTime::setting_hour(f64::NAN, &date), None);
     }
 }

@@ -600,4 +600,17 @@ mod tests {
 
         assert_eq!(pt.time(Prayer::FajrTomorrow), next.time(Prayer::Fajr));
     }
+
+    #[test]
+    fn sunset_rounding_to_midnight_utc_rolls_over_to_the_next_day() {
+        // Toronto, 14 April: sunset falls in the last 30 seconds before 00:00 UTC.
+        let date = NaiveDate::from_ymd_opt(2026, 4, 14).unwrap();
+        let toronto = Coordinates::new(43.6532, -79.3832);
+        let pt = PrayerTimes::computed(date, toronto, Method::MuslimWorldLeague.parameters());
+
+        assert_eq!(
+            pt.time(Prayer::Maghrib),
+            Utc.with_ymd_and_hms(2026, 4, 15, 0, 0, 0).unwrap()
+        );
+    }
 }
