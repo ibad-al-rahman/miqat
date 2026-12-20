@@ -638,6 +638,8 @@ internal object IntegrityCheckingUniffiLib {
         uniffiCheckContractApiVersion(this)
         uniffiCheckApiChecksums(this)
     }
+    external fun uniffi_miqat_checksum_func_qiblah(
+    ): Int
     external fun uniffi_miqat_checksum_func_events_for_gregorian_year(
     ): Int
     external fun uniffi_miqat_checksum_func_parameters_for_method(
@@ -736,6 +738,8 @@ internal object UniffiLib {
     ): Long
     external fun uniffi_miqat_fn_method_prayertimes_sunrise(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): Long
+    external fun uniffi_miqat_fn_func_qiblah(`coordinates`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Double
     external fun uniffi_miqat_fn_func_events_for_gregorian_year(`gregorianYear`: Int,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_miqat_fn_func_parameters_for_method(`method`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -859,6 +863,9 @@ private fun uniffiCheckContractApiVersion(lib: IntegrityCheckingUniffiLib) {
 }
 @Suppress("UNUSED_PARAMETER")
 private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
+    if (lib.uniffi_miqat_checksum_func_qiblah() != 60552) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_miqat_checksum_func_events_for_gregorian_year() != 8850) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -2674,6 +2681,20 @@ public object FfiConverterSequenceTypeIslamicEvent: FfiConverterRustBuffer<List<
         }
     }
 }
+        /**
+         * Direction of the Qiblah from `coordinates`, in degrees clockwise from true north
+         * (0..360).
+         */ fun `qiblah`(`coordinates`: Coordinates): kotlin.Double {
+            return FfiConverterDouble.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_miqat_fn_func_qiblah(
+    
+        FfiConverterTypeCoordinates.lower(`coordinates`),_status)
+}
+    )
+    }
+    
+
         /**
          * Returns all recurring Islamic event occurrences that fall within the given Gregorian year,
          * sorted chronologically by Gregorian date.
