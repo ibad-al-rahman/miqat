@@ -53,7 +53,7 @@ The project is a Rust workspace with three layers:
 
 ### 2. `miqat_rslib` — FFI wrapper
 
-Wraps `miqat_core` using UniFFI to expose a cross-platform API. Outputs times as millisecond timestamps (`i64`). Built as `cdylib`, `staticlib`, and `lib`.
+Wraps `miqat_core` using UniFFI to expose a cross-platform API. Outputs times as Unix timestamps in seconds (`i64`). Built as `cdylib`, `staticlib`, and `lib`.
 
 ### 3. `uniffi-bindgen` — Binding generator
 
