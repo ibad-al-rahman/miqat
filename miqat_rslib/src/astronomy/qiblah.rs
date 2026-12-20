@@ -2,15 +2,16 @@ use miqat::Coordinates;
 use miqat::prelude::Qiblah;
 
 /// Direction of the Qiblah from `coordinates`, in degrees clockwise from true north
-/// (0..360). Elevation is ignored.
+/// (0..360). Elevation is ignored. Expects a latitude within ±90°; a NaN or infinite
+/// coordinate returns NaN.
 #[uniffi::export]
 pub fn qiblah_direction(coordinates: Coordinates) -> f64 {
-    within_full_turn(Qiblah::new(coordinates).value())
+    clamp_full_turn(Qiblah::new(coordinates).value())
 }
 
 /// Core's angle unwinding returns exactly 360.0 for a tiny negative bearing
 /// (floating-point rounding), which is the same direction as 0.0.
-fn within_full_turn(degrees: f64) -> f64 {
+fn clamp_full_turn(degrees: f64) -> f64 {
     if degrees >= 360.0 { 0.0 } else { degrees }
 }
 
@@ -26,16 +27,19 @@ mod tests {
         }
     }
 
+    const NEW_YORK: (f64, f64) = (40.7128, -74.0059);
+    const SYDNEY: (f64, f64) = (-33.8688, 151.2093);
+    const ANCHORAGE: (f64, f64) = (61.2181, -149.9003);
+
     #[test]
     fn qiblah_direction_in_degrees_from_true_north() {
-        // Sydney and Anchorage have negative raw bearings, so this also covers
-        // wrapping them into 0..360.
-        for (name, coordinates, expected) in [
-            ("New York", at(40.7128, -74.0059, 0.0), 58.48),
-            ("Sydney", at(-33.8688, 151.2093, 0.0), 277.50),
-            ("Anchorage", at(61.2181, -149.9003, 0.0), 350.88),
+        // Sydney and Anchorage have negative raw bearings, which core wraps into 0..360.
+        for (name, (latitude, longitude), expected) in [
+            ("New York", NEW_YORK, 58.48),
+            ("Sydney", SYDNEY, 277.50),
+            ("Anchorage", ANCHORAGE, 350.88),
         ] {
-            let direction = qiblah_direction(coordinates);
+            let direction = qiblah_direction(at(latitude, longitude, 0.0));
 
             assert!((direction - expected).abs() < 0.01, "{name}: {direction}");
         }
@@ -43,15 +47,29 @@ mod tests {
 
     #[test]
     fn qiblah_direction_ignores_elevation() {
-        assert_eq!(
-            qiblah_direction(at(40.7128, -74.0059, 2_000.0)),
-            qiblah_direction(at(40.7128, -74.0059, 0.0)),
-        );
+        for (latitude, longitude) in [NEW_YORK, SYDNEY, ANCHORAGE] {
+            let at_sea_level = qiblah_direction(at(latitude, longitude, 0.0));
+
+            for elevation in [-430.0, 2_000.0, 8_849.0] {
+                assert_eq!(
+                    qiblah_direction(at(latitude, longitude, elevation)),
+                    at_sea_level,
+                    "({latitude}, {longitude}) at {elevation} m"
+                );
+            }
+        }
     }
 
     #[test]
-    fn full_turn_wraps_to_zero() {
-        assert_eq!(within_full_turn(360.0), 0.0);
-        assert_eq!(within_full_turn(359.9), 359.9);
+    fn qiblah_direction_of_non_finite_coordinates_is_nan() {
+        assert!(qiblah_direction(at(f64::NAN, 0.0, 0.0)).is_nan());
+        assert!(qiblah_direction(at(0.0, f64::INFINITY, 0.0)).is_nan());
+    }
+
+    #[test]
+    fn clamp_full_turn_wraps_only_a_full_turn_to_zero() {
+        assert_eq!(clamp_full_turn(360.0), 0.0);
+        assert_eq!(clamp_full_turn(359.99999999999994), 359.99999999999994);
+        assert_eq!(clamp_full_turn(0.0), 0.0);
     }
 }
