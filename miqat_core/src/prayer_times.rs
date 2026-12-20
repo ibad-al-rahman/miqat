@@ -198,8 +198,7 @@ impl PrayerTimes {
             let night_fraction = night.num_seconds() / 7;
             fajr = solar_time
                 .sunrise
-                .checked_add_signed(Duration::seconds(-night_fraction))
-                .unwrap();
+                .checked_add_signed(Duration::seconds(-night_fraction));
         } else {
             // Nothing to do.
         }
@@ -222,11 +221,12 @@ impl PrayerTimes {
                 .unwrap()
         };
 
-        if fajr < safe_fajr {
-            fajr = safe_fajr;
-        } else {
-            // Nothing to do.
-        }
+        // No angle time means the sun never gets that low (high-latitude
+        // summer), so the safe time is the answer.
+        let fajr = match fajr {
+            Some(fajr) if fajr >= safe_fajr => fajr,
+            _ => safe_fajr,
+        };
 
         fajr.adjust_time(parameters.time_adjustments(Prayer::Fajr))
     }
@@ -238,25 +238,20 @@ impl PrayerTimes {
         coordinates: Coordinates,
         prayer_date: DateTime<Utc>,
     ) -> DateTime<Utc> {
-        let mut ishaa: DateTime<Utc>;
-
-        match parameters.ishaa_parameter {
-            IshaaParameter::Interval(interval) => {
-                ishaa = solar_time
-                    .sunset
-                    .checked_add_signed(Duration::seconds((interval * 60) as i64))
-                    .unwrap();
-            }
+        let ishaa = match parameters.ishaa_parameter {
+            IshaaParameter::Interval(interval) => solar_time
+                .sunset
+                .checked_add_signed(Duration::seconds((interval * 60) as i64))
+                .unwrap(),
             IshaaParameter::Angle(angle) => {
-                ishaa = solar_time.time_for_solar_angle(Angle::new(-angle), true);
+                let mut angle_ishaa = solar_time.time_for_solar_angle(Angle::new(-angle), true);
 
                 // special case for moonsighting committee above latitude 55
                 if parameters.is_moonsighting_committee && coordinates.latitude >= 55.0 {
                     let night_fraction = night.num_seconds() / 7;
-                    ishaa = solar_time
+                    angle_ishaa = solar_time
                         .sunset
-                        .checked_add_signed(Duration::seconds(night_fraction))
-                        .unwrap();
+                        .checked_add_signed(Duration::seconds(night_fraction));
                 } else {
                     // Nothing to do.
                 }
@@ -281,13 +276,14 @@ impl PrayerTimes {
                         .unwrap()
                 };
 
-                if ishaa > safe_isha {
-                    ishaa = safe_isha;
-                } else {
-                    // Nothing to do.
+                // No angle time means the sun never gets that low (high-latitude
+                // summer), so the safe time is the answer.
+                match angle_ishaa {
+                    Some(angle_ishaa) if angle_ishaa <= safe_isha => angle_ishaa,
+                    _ => safe_isha,
                 }
             }
-        }
+        };
 
         ishaa.adjust_time(parameters.time_adjustments(Prayer::Ishaa))
     }
@@ -606,5 +602,70 @@ mod tests {
             pt.time(Prayer::Maghrib),
             Utc.with_ymd_and_hms(2026, 4, 15, 0, 0, 0).unwrap()
         );
+    }
+
+    #[test]
+    fn unreachable_twilight_angles_fall_back_to_the_middle_of_the_night() {
+        // London, 21 June: the sun never gets 18° (fajr) or 17° (ishaa) below the
+        // horizon, so MWL's default high-latitude rule puts both at mid-night.
+        let date = NaiveDate::from_ymd_opt(2026, 6, 21).unwrap();
+        let london = Coordinates::new(51.5072, -0.1276);
+        let pt = PrayerTimes::computed(date, london, Method::MuslimWorldLeague.parameters());
+
+        let fajr_to_sunrise = pt.time(Prayer::Sunrise) - pt.time(Prayer::Fajr);
+        let maghrib_to_ishaa = pt.time(Prayer::Ishaa) - pt.time(Prayer::Maghrib);
+
+        assert!(
+            (fajr_to_sunrise - maghrib_to_ishaa).num_seconds().abs() <= 60,
+            "fajr is {fajr_to_sunrise} before sunrise, ishaa is {maghrib_to_ishaa} after maghrib"
+        );
+    }
+
+    #[test]
+    fn computed_handles_every_day_of_the_year_below_the_polar_circle() {
+        let places = [
+            ("Toronto", Coordinates::new(43.6532, -79.3832)),
+            ("Paris", Coordinates::new(48.8566, 2.3522)),
+            ("London", Coordinates::new(51.5072, -0.1276)),
+            ("Berlin", Coordinates::new(52.52, 13.405)),
+            ("Oslo", Coordinates::new(59.9139, 10.7522)),
+        ];
+        let methods = [
+            Method::MuslimWorldLeague,
+            Method::Egyptian,
+            Method::UmmAlQura,
+            Method::MoonsightingCommittee,
+            Method::NorthAmerica,
+            Method::Singapore,
+        ];
+
+        for (name, coordinates) in places {
+            for method in methods {
+                let mut date = NaiveDate::from_ymd_opt(2026, 1, 1).unwrap();
+                while date.year() == 2026 {
+                    let pt = PrayerTimes::computed(date, coordinates, method.parameters());
+                    let order = [
+                        Prayer::Fajr,
+                        Prayer::Sunrise,
+                        Prayer::Dhuhr,
+                        Prayer::Asr,
+                        Prayer::Maghrib,
+                    ];
+                    for pair in order.windows(2) {
+                        assert!(
+                            pt.time(pair[0]) < pt.time(pair[1]),
+                            "{name} {method:?} {date}: {:?} is not before {:?}",
+                            pair[0],
+                            pair[1]
+                        );
+                    }
+                    assert!(
+                        pt.time(Prayer::Maghrib) <= pt.time(Prayer::Ishaa),
+                        "{name} {method:?} {date}: ishaa is before maghrib"
+                    );
+                    date = date.succ_opt().unwrap();
+                }
+            }
+        }
     }
 }
