@@ -2,8 +2,8 @@ use miqat::Coordinates;
 use miqat::prelude::Qiblah;
 
 /// Direction of the Qiblah from `coordinates`, in degrees clockwise from true north
-/// (0..360). Elevation is ignored. Expects a latitude within ±90°; a NaN or infinite
-/// coordinate returns NaN.
+/// (0..360). Elevation is ignored. Latitude must be within ±90° (not validated); a NaN
+/// or infinite latitude or longitude returns NaN.
 #[uniffi::export]
 pub fn qiblah_direction(coordinates: Coordinates) -> f64 {
     clamp_full_turn(Qiblah::new(coordinates).value())
