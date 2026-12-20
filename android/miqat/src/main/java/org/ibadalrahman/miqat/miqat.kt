@@ -2174,18 +2174,22 @@ public object FfiConverterTypeIslamicEventOccurrence: FfiConverterRustBuffer<Isl
 
 
 
+/**
+ * Per-prayer offsets in minutes. Every field defaults to 0, so callers only
+ * pass the prayers they want to shift.
+ */
 data class TimeAdjustment (
-    val `fajr`: kotlin.Long
+    val `fajr`: kotlin.Long = 0L 
     , 
-    val `sunrise`: kotlin.Long
+    val `sunrise`: kotlin.Long = 0L 
     , 
-    val `dhuhr`: kotlin.Long
+    val `dhuhr`: kotlin.Long = 0L 
     , 
-    val `asr`: kotlin.Long
+    val `asr`: kotlin.Long = 0L 
     , 
-    val `maghrib`: kotlin.Long
+    val `maghrib`: kotlin.Long = 0L 
     , 
-    val `ishaa`: kotlin.Long
+    val `ishaa`: kotlin.Long = 0L 
     
 ){
     

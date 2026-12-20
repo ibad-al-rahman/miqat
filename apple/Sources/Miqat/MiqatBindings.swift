@@ -1230,6 +1230,10 @@ public func FfiConverterTypeIslamicEventOccurrence_lower(_ value: IslamicEventOc
 }
 
 
+/**
+ * Per-prayer offsets in minutes. Every field defaults to 0, so callers only
+ * pass the prayers they want to shift.
+ */
 public struct TimeAdjustment: Equatable, Hashable {
     public let fajr: Int64
     public let sunrise: Int64
@@ -1240,7 +1244,7 @@ public struct TimeAdjustment: Equatable, Hashable {
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
-    public init(fajr: Int64, sunrise: Int64, dhuhr: Int64, asr: Int64, maghrib: Int64, ishaa: Int64) {
+    public init(fajr: Int64 = Int64(0), sunrise: Int64 = Int64(0), dhuhr: Int64 = Int64(0), asr: Int64 = Int64(0), maghrib: Int64 = Int64(0), ishaa: Int64 = Int64(0)) {
         self.fajr = fajr
         self.sunrise = sunrise
         self.dhuhr = dhuhr
