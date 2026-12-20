@@ -49,7 +49,7 @@ The project is a Rust workspace with three layers:
 
 - `astronomy/` — Solar coordinates, astronomical operations (Meeus equations), Qiblah
 - `models/` — Configuration types: `Method` (6 regional presets), `Mazhab` (Hanafi/Shafi), `Parameters`, `Prayer` enum, high-latitude rules, rounding, adjustments
-- `prayer_times.rs` — Main `PrayerTimes` struct; calculates all prayer times, current/next prayer, and time remaining
+- `prayer_times.rs` — Main `PrayerTimes` struct; calculates all prayer times plus Islamic midnight and the last third of the night
 
 ### 2. `miqat_rslib` — FFI wrapper
 

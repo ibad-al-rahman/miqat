@@ -15,8 +15,9 @@ pub struct PrayerTimes {
     maghrib: i64,
     ishaa: i64,
     fajr_tomorrow: i64,
+    midnight: i64,
+    last_third_of_night: i64,
     hijri_date: HijriDate,
-    inner: miqat::PrayerTimes,
 }
 
 #[uniffi::export]
@@ -85,19 +86,11 @@ impl PrayerTimes {
     }
 
     pub fn midnight(&self) -> i64 {
-        self.inner.midnight().timestamp()
+        self.midnight
     }
 
     pub fn last_third_of_night(&self) -> i64 {
-        self.inner.last_third_of_night().timestamp()
-    }
-
-    pub fn current_prayer(&self) -> Prayer {
-        self.inner.current()
-    }
-
-    pub fn next_prayer(&self) -> Prayer {
-        self.inner.next()
+        self.last_third_of_night
     }
 
     pub fn hijri_date(&self) -> HijriDate {
@@ -115,8 +108,9 @@ impl PrayerTimes {
             maghrib: inner.time(Prayer::Maghrib).timestamp(),
             ishaa: inner.time(Prayer::Ishaa).timestamp(),
             fajr_tomorrow: inner.time(Prayer::FajrTomorrow).timestamp(),
+            midnight: inner.midnight().timestamp(),
+            last_third_of_night: inner.last_third_of_night().timestamp(),
             hijri_date: miqat::HijriDate::from_gregorian(date),
-            inner,
         }
     }
 }
