@@ -2101,6 +2101,17 @@ fileprivate struct FfiConverterSequenceTypeIslamicEvent: FfiConverterRustBuffer 
     }
 }
 /**
+ * Direction of the Qiblah from `coordinates`, in degrees clockwise from true north
+ * (0..360).
+ */
+public func qiblah(coordinates: Coordinates) -> Double  {
+    return try!  FfiConverterDouble.lift(try! rustCall() {
+    uniffi_miqat_fn_func_qiblah(
+        FfiConverterTypeCoordinates_lower(coordinates),$0
+    )
+})
+}
+/**
  * Returns all recurring Islamic event occurrences that fall within the given Gregorian year,
  * sorted chronologically by Gregorian date.
  */
@@ -2139,6 +2150,9 @@ private let initializationResult: InitializationResult = {
     let scaffolding_contract_version = ffi_miqat_uniffi_contract_version()
     if bindings_contract_version != scaffolding_contract_version {
         return InitializationResult.contractVersionMismatch
+    }
+    if (uniffi_miqat_checksum_func_qiblah() != 60552) {
+        return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_miqat_checksum_func_events_for_gregorian_year() != 8850) {
         return InitializationResult.apiChecksumMismatch
