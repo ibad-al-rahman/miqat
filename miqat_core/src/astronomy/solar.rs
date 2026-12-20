@@ -247,8 +247,11 @@ mod tests {
         let solar = SolarCoordinates::new(julian_day);
 
         assert_eq!(solar.declination.degrees, -7.7850685152648795);
-        assert_eq!(solar.right_ascension.degrees, 198.38082214251881);
-        assert_eq!(solar.right_ascension.unwound().degrees, 198.38082214251881);
+        assert_eq!(solar.right_ascension.degrees, 198.380_822_142_518_8);
+        assert_eq!(
+            solar.right_ascension.unwound().degrees,
+            198.380_822_142_518_8
+        );
     }
 
     #[test]
@@ -299,9 +302,9 @@ mod tests {
             .single()
             .expect("Invalid date and time provided");
         let solar = SolarTime::new(date, coordinates);
-        let transit_date = Utc.with_ymd_and_hms(2015, 07, 12, 17, 20, 0).unwrap();
-        let sunrise_date = Utc.with_ymd_and_hms(2015, 07, 12, 10, 08, 0).unwrap();
-        let sunset_date = Utc.with_ymd_and_hms(2015, 07, 13, 00, 32, 0).unwrap();
+        let transit_date = Utc.with_ymd_and_hms(2015, 7, 12, 17, 20, 0).unwrap();
+        let sunrise_date = Utc.with_ymd_and_hms(2015, 7, 12, 10, 8, 0).unwrap();
+        let sunset_date = Utc.with_ymd_and_hms(2015, 7, 13, 00, 32, 0).unwrap();
 
         assert_eq!(solar.transit, transit_date);
         assert_eq!(solar.sunrise, sunrise_date);
@@ -384,6 +387,6 @@ mod tests {
             next_solar.declination,
         );
 
-        assert_eq!(sunrise_time, 10.131800480632849);
+        assert_eq!(sunrise_time, 10.131_800_480_632_85);
     }
 }
