@@ -30,7 +30,7 @@ pub use events::IslamicEvent;
 /// println!("{}", hijri); // e.g. "29/8/1445"
 ///
 /// for event in hijri.events() {
-///     println!("Today is {event}");
+///     println!("Today is {event:?}");
 /// }
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -54,12 +54,8 @@ impl HijriDate {
     /// use chrono::NaiveDate;
     /// use calendrical_calculations::islamic::Location;
     ///
-    /// let location = Location {
-    ///     latitude: 21.4,
-    ///     longitude: 39.8,
-    ///     elevation: 298.0,
-    ///     utc_offset: 3.0 / 24.0, // UTC+3
-    /// };
+    /// // latitude, longitude, elevation (m), UTC offset in fractional days (UTC+3)
+    /// let location = Location::try_new(21.4, 39.8, 298.0, 3.0 / 24.0).unwrap();
     /// let date = NaiveDate::from_ymd_opt(2024, 3, 10).unwrap();
     /// let hijri = HijriDate::from_gregorian_observational(date, location);
     /// println!("{}", hijri);

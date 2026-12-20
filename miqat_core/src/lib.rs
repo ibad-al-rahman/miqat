@@ -9,12 +9,9 @@
 //!
 //! let new_york_city = Coordinates::new(40.7128, -74.0059);
 //! let date          = NaiveDate::from_ymd_opt(2019, 1, 25).expect("Invalid date provided");
-//! let params        = Configuration::with(Method::NorthAmerica, Mazhab::Hanafi);
-//! let prayers       = PrayerSchedule::new()
-//!                       .on(date)
-//!                       .for_location(new_york_city)
-//!                       .with_configuration(params)
-//!                       .calculate();
+//! let params        = Method::NorthAmerica.parameters().mazhab(Mazhab::Hanafi);
+//! let prayers       = PrayerTimes::computed(date, new_york_city, params);
+//! let fajr          = prayers.time(Prayer::Fajr);
 //! ```
 
 mod astronomy;

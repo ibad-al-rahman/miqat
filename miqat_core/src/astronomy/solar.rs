@@ -280,14 +280,15 @@ mod tests {
 
     #[test]
     fn calculate_julian_date() {
-        let local = Local
+        let utc = Utc
             .with_ymd_and_hms(1992, 10, 13, 0, 0, 0)
             .single()
-            .expect("Invalid data and time provided");
-        let utc = local.with_timezone(&Utc);
+            .expect("Invalid date and time provided");
         let julian_day = ops::julian_day(1992, 10, 13, 0.0);
 
         assert_eq!(utc.julian_day(), julian_day);
+        // Astronomical Algorithms, example 25.a: 1992 October 13.0 = JD 2448908.5
+        assert_eq!(julian_day, 2448908.5);
     }
 
     #[test]

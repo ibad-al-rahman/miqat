@@ -8,6 +8,9 @@ repository.workspace = true
 [lib]
 name = "miqat"
 crate-type = ["cdylib", "staticlib", "lib"]
+# The lib is named `miqat`, same as the miqat_core dependency, so rustdoc
+# can't disambiguate `--extern miqat` when compiling doctests.
+doctest = false
 
 [profile.release]
 opt-level = "z"
@@ -22,5 +25,5 @@ miqat = { version = "*", path = "../miqat_core" }
 chrono.workspace = true
 uniffi.workspace = true
 
-[build-dependencies]
-uniffi = { workspace = true, features = ["build"] }
+# [build-dependencies]
+# uniffi = { workspace = true, features = ["build"] }
