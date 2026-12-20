@@ -2102,11 +2102,11 @@ fileprivate struct FfiConverterSequenceTypeIslamicEvent: FfiConverterRustBuffer 
 }
 /**
  * Direction of the Qiblah from `coordinates`, in degrees clockwise from true north
- * (0..360).
+ * (0..360). Elevation is ignored.
  */
-public func qiblah(coordinates: Coordinates) -> Double  {
+public func qiblahDirection(coordinates: Coordinates) -> Double  {
     return try!  FfiConverterDouble.lift(try! rustCall() {
-    uniffi_miqat_fn_func_qiblah(
+    uniffi_miqat_fn_func_qiblah_direction(
         FfiConverterTypeCoordinates_lower(coordinates),$0
     )
 })
@@ -2151,7 +2151,7 @@ private let initializationResult: InitializationResult = {
     if bindings_contract_version != scaffolding_contract_version {
         return InitializationResult.contractVersionMismatch
     }
-    if (uniffi_miqat_checksum_func_qiblah() != 60552) {
+    if (uniffi_miqat_checksum_func_qiblah_direction() != 10283) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_miqat_checksum_func_events_for_gregorian_year() != 8850) {
