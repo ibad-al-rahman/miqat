@@ -755,12 +755,16 @@ open class PrayerTimes: PrayerTimesProtocol, @unchecked Sendable {
     }
 
     
-public static func fromMethod(dateUtcTimestampSecs: Int64, coordinates: Coordinates, method: Method) -> PrayerTimes  {
+    /**
+     * `adjustments` shifts each prayer by whole minutes after calculation.
+     */
+public static func fromMethod(dateUtcTimestampSecs: Int64, coordinates: Coordinates, method: Method, adjustments: TimeAdjustment? = nil) -> PrayerTimes  {
     return try!  FfiConverterTypePrayerTimes_lift(try! rustCall() {
     uniffi_miqat_fn_constructor_prayertimes_from_method(
         FfiConverterInt64.lower(dateUtcTimestampSecs),
         FfiConverterTypeCoordinates_lower(coordinates),
-        FfiConverterTypeMethod_lower(method),$0
+        FfiConverterTypeMethod_lower(method),
+        FfiConverterOptionTypeTimeAdjustment.lower(adjustments),$0
     )
 })
 }
@@ -775,11 +779,15 @@ public static func fromParameters(dateUtcTimestampSecs: Int64, coordinates: Coor
 })
 }
     
-public static func fromPrecomputed(dateUtcTimestampSecs: Int64, provider: Provider) -> PrayerTimes  {
+    /**
+     * `adjustments` shifts each prayer by whole minutes from the published table.
+     */
+public static func fromPrecomputed(dateUtcTimestampSecs: Int64, provider: Provider, adjustments: TimeAdjustment? = nil) -> PrayerTimes  {
     return try!  FfiConverterTypePrayerTimes_lift(try! rustCall() {
     uniffi_miqat_fn_constructor_prayertimes_from_precomputed(
         FfiConverterInt64.lower(dateUtcTimestampSecs),
-        FfiConverterTypeProvider_lower(provider),$0
+        FfiConverterTypeProvider_lower(provider),
+        FfiConverterOptionTypeTimeAdjustment.lower(adjustments),$0
     )
 })
 }
@@ -2018,6 +2026,30 @@ fileprivate struct FfiConverterOptionInt64: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeTimeAdjustment: FfiConverterRustBuffer {
+    typealias SwiftType = TimeAdjustment?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeTimeAdjustment.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeTimeAdjustment.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeIslamicEventOccurrence: FfiConverterRustBuffer {
     typealias SwiftType = [IslamicEventOccurrence]
 
@@ -2152,13 +2184,13 @@ private let initializationResult: InitializationResult = {
     if (uniffi_miqat_checksum_constructor_hijridateinfo_from_timestamp() != 36053) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_miqat_checksum_constructor_prayertimes_from_method() != 953) {
+    if (uniffi_miqat_checksum_constructor_prayertimes_from_method() != 57806) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_miqat_checksum_constructor_prayertimes_from_parameters() != 30632) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_miqat_checksum_constructor_prayertimes_from_precomputed() != 28190) {
+    if (uniffi_miqat_checksum_constructor_prayertimes_from_precomputed() != 45698) {
         return InitializationResult.apiChecksumMismatch
     }
 

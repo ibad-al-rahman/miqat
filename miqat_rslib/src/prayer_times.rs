@@ -1,4 +1,5 @@
 use crate::hijri::HijriDate;
+use crate::models::adjustments::TimeAdjustment;
 use crate::models::parameters::CalculationParameters;
 use chrono::DateTime;
 use miqat::Coordinates;
@@ -22,16 +23,19 @@ pub struct PrayerTimes {
 
 #[uniffi::export]
 impl PrayerTimes {
-    #[uniffi::constructor]
+    /// `adjustments` shifts each prayer by whole minutes after calculation.
+    #[uniffi::constructor(default(adjustments = None))]
     pub fn from_method(
         date_utc_timestamp_secs: i64,
         coordinates: Coordinates,
         method: Method,
+        adjustments: Option<TimeAdjustment>,
     ) -> Self {
         let date = DateTime::from_timestamp_secs(date_utc_timestamp_secs)
             .unwrap()
             .date_naive();
-        let inner = miqat::PrayerTimes::computed(date, coordinates, method.parameters());
+        let inner = miqat::PrayerTimes::computed(date, coordinates, method.parameters())
+            .adjusted(adjustments.unwrap_or_default());
         Self::from_inner(inner, date)
     }
 
@@ -48,12 +52,18 @@ impl PrayerTimes {
         Self::from_inner(inner, date)
     }
 
-    #[uniffi::constructor]
-    pub fn from_precomputed(date_utc_timestamp_secs: i64, provider: Provider) -> Self {
+    /// `adjustments` shifts each prayer by whole minutes from the published table.
+    #[uniffi::constructor(default(adjustments = None))]
+    pub fn from_precomputed(
+        date_utc_timestamp_secs: i64,
+        provider: Provider,
+        adjustments: Option<TimeAdjustment>,
+    ) -> Self {
         let date = DateTime::from_timestamp_secs(date_utc_timestamp_secs)
             .unwrap()
             .date_naive();
-        let inner = miqat::PrayerTimes::precomputed(date, provider);
+        let inner = miqat::PrayerTimes::precomputed(date, provider)
+            .adjusted(adjustments.unwrap_or_default());
         Self::from_inner(inner, date)
     }
 
@@ -130,7 +140,8 @@ mod tests {
             elevation: 0.0,
         };
 
-        let via_method = PrayerTimes::from_method(timestamp, beirut, Method::MuslimWorldLeague);
+        let via_method =
+            PrayerTimes::from_method(timestamp, beirut, Method::MuslimWorldLeague, None);
         let params = parameters_for_method(Method::MuslimWorldLeague);
         let via_params = PrayerTimes::from_parameters(timestamp, beirut, params);
 
@@ -146,11 +157,56 @@ mod tests {
         // 2026-01-01T00:00:00Z; Beirut maghrib 14:45 UTC, next fajr 03:07 UTC
         let timestamp = 1_767_225_600;
         let provider = Provider::DarElFatwa(miqat::ProviderCity::Beirut);
-        let times = PrayerTimes::from_precomputed(timestamp, provider);
+        let times = PrayerTimes::from_precomputed(timestamp, provider, None);
 
         // 20:56:00 UTC
         assert_eq!(times.midnight(), 1_767_300_960);
         // 22:59:40 UTC
         assert_eq!(times.last_third_of_night(), 1_767_308_380);
+    }
+
+    #[test]
+    fn from_precomputed_applies_adjustments_to_prayers_and_night_times() {
+        // 2026-01-01T00:00:00Z; Beirut maghrib 14:45 UTC, next fajr 03:07 UTC
+        let timestamp = 1_767_225_600;
+        let provider = Provider::DarElFatwa(miqat::ProviderCity::Beirut);
+        let adjustments = TimeAdjustment {
+            fajr: -2,
+            maghrib: 5,
+            ..Default::default()
+        };
+        let times = PrayerTimes::from_precomputed(timestamp, provider, Some(adjustments));
+
+        // 14:50:00 UTC
+        assert_eq!(times.maghrib(), 1_767_279_000);
+        // 03:05:00 UTC on Jan 2
+        assert_eq!(times.fajr_tomorrow(), 1_767_323_100);
+        // Night is now 12h15m, so midnight is 14:50 + 6h07m30s = 20:57:30 UTC
+        assert_eq!(times.midnight(), 1_767_301_050);
+    }
+
+    #[test]
+    fn from_method_applies_adjustments_to_interval_and_moonsighting_methods() {
+        // 2026-01-01T00:00:00Z
+        let timestamp = 1_767_225_600;
+        let london = Coordinates {
+            latitude: 51.5072,
+            longitude: -0.1276,
+            elevation: 0.0,
+        };
+        let adjustments = TimeAdjustment {
+            fajr: -2,
+            ishaa: 10,
+            ..Default::default()
+        };
+
+        for method in [Method::UmmAlQura, Method::MoonsightingCommittee] {
+            let base = PrayerTimes::from_method(timestamp, london, method, None);
+            let adjusted = PrayerTimes::from_method(timestamp, london, method, Some(adjustments));
+
+            assert_eq!(adjusted.fajr() - base.fajr(), -120, "{method:?}");
+            assert_eq!(adjusted.ishaa() - base.ishaa(), 600, "{method:?}");
+            assert_eq!(adjusted.dhuhr(), base.dhuhr(), "{method:?}");
+        }
     }
 }
