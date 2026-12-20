@@ -5,8 +5,8 @@ import PackageDescription
 
 // Never push to remote with this flag set to true
 let useLocalFramework = false
-let releaseTag = "0.6.1"
-let releaseChecksum = "356e2b678acaf2d59b564d3b396d4c729219c33ca5a10cfd396b4828d76e1d38"
+let releaseTag = "0.7.0"
+let releaseChecksum = "4e629a1cd179deceb18b5464500cc005644955306ee2bd35ebc3709438cbac35"
 
 let binaryTarget: Target = if useLocalFramework {
     .binaryTarget(
