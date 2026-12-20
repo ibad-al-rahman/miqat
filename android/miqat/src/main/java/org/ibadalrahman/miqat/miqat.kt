@@ -863,7 +863,7 @@ private fun uniffiCheckContractApiVersion(lib: IntegrityCheckingUniffiLib) {
 }
 @Suppress("UNUSED_PARAMETER")
 private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
-    if (lib.uniffi_miqat_checksum_func_qiblah_direction() != 61421) {
+    if (lib.uniffi_miqat_checksum_func_qiblah_direction() != 32689) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_miqat_checksum_func_events_for_gregorian_year() != 8850) {
@@ -2683,8 +2683,8 @@ public object FfiConverterSequenceTypeIslamicEvent: FfiConverterRustBuffer<List<
 }
         /**
          * Direction of the Qiblah from `coordinates`, in degrees clockwise from true north
-         * (0..360). Elevation is ignored. Expects a latitude within ±90°; a NaN or infinite
-         * coordinate returns NaN.
+         * (0..360). Elevation is ignored. Latitude must be within ±90° (not validated); a NaN
+         * or infinite latitude or longitude returns NaN.
          */ fun `qiblahDirection`(`coordinates`: Coordinates): kotlin.Double {
             return FfiConverterDouble.lift(
     uniffiRustCall() { _status ->
