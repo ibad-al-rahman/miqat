@@ -85,7 +85,8 @@ impl PrayerTimes {
             tomorrow_night,
             coordinates,
             tomorrow,
-        );
+        )
+        .rounded_minute(parameters.rounding);
 
         PrayerTimes {
             fajr: final_fajr,
@@ -288,6 +289,15 @@ mod tests {
     use crate::precomputed::provider::ProviderCity;
     use crate::{Mazhab, Method};
     use chrono::{NaiveDate, TimeZone, Utc};
+
+    const ALL_METHODS: [Method; 6] = [
+        Method::MuslimWorldLeague,
+        Method::Egyptian,
+        Method::UmmAlQura,
+        Method::MoonsightingCommittee,
+        Method::NorthAmerica,
+        Method::Singapore,
+    ];
 
     #[test]
     fn calculate_times_for_moonsighting_method() {
@@ -536,17 +546,9 @@ mod tests {
             Coordinates::new(51.5072, -0.1276),
             Coordinates::new(59.91, 10.75),
         ];
-        let methods = [
-            Method::MuslimWorldLeague,
-            Method::Egyptian,
-            Method::UmmAlQura,
-            Method::MoonsightingCommittee,
-            Method::NorthAmerica,
-            Method::Singapore,
-        ];
 
         for coordinates in places {
-            for method in methods {
+            for method in ALL_METHODS {
                 let mut with_params = method.parameters();
                 with_params.adjustments = adjustments;
                 let expected = PrayerTimes::computed(date, coordinates, with_params);
@@ -557,5 +559,45 @@ mod tests {
                 assert_eq!(actual, expected, "{method:?} at {coordinates:?}");
             }
         }
+    }
+
+    #[test]
+    fn fajr_tomorrow_matches_computing_tomorrows_fajr_directly() {
+        let dates = [
+            NaiveDate::from_ymd_opt(2026, 1, 1).unwrap(),
+            NaiveDate::from_ymd_opt(2026, 3, 20).unwrap(),
+            NaiveDate::from_ymd_opt(2026, 12, 31).unwrap(),
+            NaiveDate::from_ymd_opt(2028, 2, 28).unwrap(),
+        ];
+        let places = [
+            Coordinates::new(33.8938, 35.5018),
+            Coordinates::new(51.5072, -0.1276),
+            Coordinates::new(59.91, 10.75),
+        ];
+
+        for date in dates {
+            let next_day = date.succ_opt().unwrap();
+            for coordinates in places {
+                for method in ALL_METHODS {
+                    let today = PrayerTimes::computed(date, coordinates, method.parameters());
+                    let tomorrow =
+                        PrayerTimes::computed(next_day, coordinates, method.parameters());
+
+                    assert_eq!(
+                        today.time(Prayer::FajrTomorrow),
+                        tomorrow.time(Prayer::Fajr),
+                        "{method:?} on {date} at {coordinates:?}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn precomputed_fajr_tomorrow_rolls_over_the_year() {
+        let pt = beirut(NaiveDate::from_ymd_opt(2026, 12, 31).unwrap());
+        let next = beirut(NaiveDate::from_ymd_opt(2027, 1, 1).unwrap());
+
+        assert_eq!(pt.time(Prayer::FajrTomorrow), next.time(Prayer::Fajr));
     }
 }
