@@ -1127,6 +1127,73 @@ public func FfiConverterTypeCoordinates_lower(_ value: Coordinates) -> RustBuffe
 }
 
 
+/**
+ * A day in a fasting schedule.
+ */
+public struct FastingDay: Equatable, Hashable {
+    /**
+     * Midnight UTC of the day, as a Unix timestamp in seconds.
+     */
+    public let gregorianTimestampSecs: Int64
+    public let hijriDate: HijriDate
+    public let status: FastingStatus
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * Midnight UTC of the day, as a Unix timestamp in seconds.
+         */gregorianTimestampSecs: Int64, hijriDate: HijriDate, status: FastingStatus) {
+        self.gregorianTimestampSecs = gregorianTimestampSecs
+        self.hijriDate = hijriDate
+        self.status = status
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension FastingDay: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeFastingDay: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> FastingDay {
+        return
+            try FastingDay(
+                gregorianTimestampSecs: FfiConverterInt64.read(from: &buf), 
+                hijriDate: FfiConverterTypeHijriDate.read(from: &buf), 
+                status: FfiConverterTypeFastingStatus.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: FastingDay, into buf: inout [UInt8]) {
+        FfiConverterInt64.write(value.gregorianTimestampSecs, into: &buf)
+        FfiConverterTypeHijriDate.write(value.hijriDate, into: &buf)
+        FfiConverterTypeFastingStatus.write(value.status, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFastingDay_lift(_ buf: RustBuffer) throws -> FastingDay {
+    return try FfiConverterTypeFastingDay.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFastingDay_lower(_ value: FastingDay) -> RustBuffer {
+    return FfiConverterTypeFastingDay.lower(value)
+}
+
+
 public struct HijriDate: Equatable, Hashable {
     public let year: Int32
     public let month: UInt8
@@ -1318,6 +1385,276 @@ public func FfiConverterTypeTimeAdjustment_lift(_ buf: RustBuffer) throws -> Tim
 public func FfiConverterTypeTimeAdjustment_lower(_ value: TimeAdjustment) -> RustBuffer {
     return FfiConverterTypeTimeAdjustment.lower(value)
 }
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+
+public enum FastingReason: Equatable, Hashable {
+    
+    case monday
+    case thursday
+    case whiteDay
+    case tasua
+    case ashura
+    case shaban
+    case sixOfShawwal
+    case dayOfArafah
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension FastingReason: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeFastingReason: FfiConverterRustBuffer {
+    typealias SwiftType = FastingReason
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> FastingReason {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .monday
+        
+        case 2: return .thursday
+        
+        case 3: return .whiteDay
+        
+        case 4: return .tasua
+        
+        case 5: return .ashura
+        
+        case 6: return .shaban
+        
+        case 7: return .sixOfShawwal
+        
+        case 8: return .dayOfArafah
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: FastingReason, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .monday:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .thursday:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .whiteDay:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .tasua:
+            writeInt(&buf, Int32(4))
+        
+        
+        case .ashura:
+            writeInt(&buf, Int32(5))
+        
+        
+        case .shaban:
+            writeInt(&buf, Int32(6))
+        
+        
+        case .sixOfShawwal:
+            writeInt(&buf, Int32(7))
+        
+        
+        case .dayOfArafah:
+            writeInt(&buf, Int32(8))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFastingReason_lift(_ buf: RustBuffer) throws -> FastingReason {
+    return try FfiConverterTypeFastingReason.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFastingReason_lower(_ value: FastingReason) -> RustBuffer {
+    return FfiConverterTypeFastingReason.lower(value)
+}
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+
+public enum FastingStatus: Equatable, Hashable {
+    
+    case forbidden(reason: ForbiddenFastingReason
+    )
+    case obligatory
+    case recommended(reasons: [FastingReason]
+    )
+    case permissible
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension FastingStatus: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeFastingStatus: FfiConverterRustBuffer {
+    typealias SwiftType = FastingStatus
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> FastingStatus {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .forbidden(reason: try FfiConverterTypeForbiddenFastingReason.read(from: &buf)
+        )
+        
+        case 2: return .obligatory
+        
+        case 3: return .recommended(reasons: try FfiConverterSequenceTypeFastingReason.read(from: &buf)
+        )
+        
+        case 4: return .permissible
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: FastingStatus, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case let .forbidden(reason):
+            writeInt(&buf, Int32(1))
+            FfiConverterTypeForbiddenFastingReason.write(reason, into: &buf)
+            
+        
+        case .obligatory:
+            writeInt(&buf, Int32(2))
+        
+        
+        case let .recommended(reasons):
+            writeInt(&buf, Int32(3))
+            FfiConverterSequenceTypeFastingReason.write(reasons, into: &buf)
+            
+        
+        case .permissible:
+            writeInt(&buf, Int32(4))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFastingStatus_lift(_ buf: RustBuffer) throws -> FastingStatus {
+    return try FfiConverterTypeFastingStatus.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFastingStatus_lower(_ value: FastingStatus) -> RustBuffer {
+    return FfiConverterTypeFastingStatus.lower(value)
+}
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+
+public enum ForbiddenFastingReason: Equatable, Hashable {
+    
+    case eidAlFitr
+    case eidAlAdha
+    case dayOfTashreeq
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension ForbiddenFastingReason: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeForbiddenFastingReason: FfiConverterRustBuffer {
+    typealias SwiftType = ForbiddenFastingReason
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ForbiddenFastingReason {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .eidAlFitr
+        
+        case 2: return .eidAlAdha
+        
+        case 3: return .dayOfTashreeq
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: ForbiddenFastingReason, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .eidAlFitr:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .eidAlAdha:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .dayOfTashreeq:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeForbiddenFastingReason_lift(_ buf: RustBuffer) throws -> ForbiddenFastingReason {
+    return try FfiConverterTypeForbiddenFastingReason.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeForbiddenFastingReason_lower(_ value: ForbiddenFastingReason) -> RustBuffer {
+    return FfiConverterTypeForbiddenFastingReason.lower(value)
+}
+
 
 // Note that we don't yet support `indirect` for enums.
 // See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
@@ -2094,6 +2431,55 @@ fileprivate struct FfiConverterOptionTypeTimeAdjustment: FfiConverterRustBuffer 
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeFastingStatus: FfiConverterRustBuffer {
+    typealias SwiftType = FastingStatus?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeFastingStatus.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeFastingStatus.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeFastingDay: FfiConverterRustBuffer {
+    typealias SwiftType = [FastingDay]
+
+    public static func write(_ value: [FastingDay], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeFastingDay.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [FastingDay] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [FastingDay]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeFastingDay.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeIslamicEventOccurrence: FfiConverterRustBuffer {
     typealias SwiftType = [IslamicEventOccurrence]
 
@@ -2111,6 +2497,31 @@ fileprivate struct FfiConverterSequenceTypeIslamicEventOccurrence: FfiConverterR
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeIslamicEventOccurrence.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeFastingReason: FfiConverterRustBuffer {
+    typealias SwiftType = [FastingReason]
+
+    public static func write(_ value: [FastingReason], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeFastingReason.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [FastingReason] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [FastingReason]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeFastingReason.read(from: &buf))
         }
         return seq
     }
@@ -2191,6 +2602,33 @@ public func upcomingEvents(fromTimestampSecs: Int64, withinDays: UInt32 = UInt32
 })
 }
 /**
+ * Returns every day from the UTC date of `from_timestamp_secs` through `within_days`
+ * days later, both ends included, whose status is not `Permissible`, in date order.
+ *
+ * Returns an empty list if the timestamp is out of range.
+ */
+public func fastingSchedule(fromTimestampSecs: Int64, withinDays: UInt32 = UInt32(30)) -> [FastingDay]  {
+    return try!  FfiConverterSequenceTypeFastingDay.lift(try! rustCall() {
+    uniffi_miqat_fn_func_fasting_schedule(
+        FfiConverterInt64.lower(fromTimestampSecs),
+        FfiConverterUInt32.lower(withinDays),$0
+    )
+})
+}
+/**
+ * Returns the ruling on fasting the UTC date of `timestamp_secs`.
+ *
+ * Forbidden days take precedence over Ramadan, and Ramadan over recommended
+ * days. Returns `None` if the timestamp is out of range.
+ */
+public func fastingStatus(timestampSecs: Int64) -> FastingStatus?  {
+    return try!  FfiConverterOptionTypeFastingStatus.lift(try! rustCall() {
+    uniffi_miqat_fn_func_fasting_status(
+        FfiConverterInt64.lower(timestampSecs),$0
+    )
+})
+}
+/**
  * Resolves a preset [`Method`] into its concrete calculation parameters.
  *
  * For example, `Method::MuslimWorldLeague` yields `fajr_angle: 18.0`,
@@ -2229,6 +2667,12 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_miqat_checksum_func_upcoming_events() != 19935) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_miqat_checksum_func_fasting_schedule() != 8305) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_miqat_checksum_func_fasting_status() != 30476) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_miqat_checksum_func_parameters_for_method() != 40359) {

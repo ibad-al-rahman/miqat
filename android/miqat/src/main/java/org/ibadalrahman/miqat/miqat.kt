@@ -646,6 +646,10 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_miqat_checksum_func_upcoming_events(
     ): Int
+    external fun uniffi_miqat_checksum_func_fasting_schedule(
+    ): Int
+    external fun uniffi_miqat_checksum_func_fasting_status(
+    ): Int
     external fun uniffi_miqat_checksum_func_parameters_for_method(
     ): Int
     external fun uniffi_miqat_checksum_method_hijridateinfo_date(
@@ -749,6 +753,10 @@ internal object UniffiLib {
     external fun uniffi_miqat_fn_func_upcoming_event(`fromTimestampSecs`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_miqat_fn_func_upcoming_events(`fromTimestampSecs`: Long,`withinDays`: Int,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_miqat_fn_func_fasting_schedule(`fromTimestampSecs`: Long,`withinDays`: Int,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_miqat_fn_func_fasting_status(`timestampSecs`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_miqat_fn_func_parameters_for_method(`method`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
@@ -881,6 +889,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_miqat_checksum_func_upcoming_events() != 19935) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_miqat_checksum_func_fasting_schedule() != 8305) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_miqat_checksum_func_fasting_status() != 30476) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_miqat_checksum_func_parameters_for_method() != 40359) {
@@ -2129,6 +2143,55 @@ public object FfiConverterTypeCoordinates: FfiConverterRustBuffer<Coordinates> {
 
 
 
+/**
+ * A day in a fasting schedule.
+ */
+data class FastingDay (
+    /**
+     * Midnight UTC of the day, as a Unix timestamp in seconds.
+     */
+    val `gregorianTimestampSecs`: kotlin.Long
+    , 
+    val `hijriDate`: HijriDate
+    , 
+    val `status`: FastingStatus
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFastingDay: FfiConverterRustBuffer<FastingDay> {
+    override fun read(buf: ByteBuffer): FastingDay {
+        return FastingDay(
+            FfiConverterLong.read(buf),
+            FfiConverterTypeHijriDate.read(buf),
+            FfiConverterTypeFastingStatus.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FastingDay) = (
+            FfiConverterLong.allocationSize(value.`gregorianTimestampSecs`) +
+            FfiConverterTypeHijriDate.allocationSize(value.`hijriDate`) +
+            FfiConverterTypeFastingStatus.allocationSize(value.`status`)
+    )
+
+    override fun write(value: FastingDay, buf: ByteBuffer) {
+            FfiConverterLong.write(value.`gregorianTimestampSecs`, buf)
+            FfiConverterTypeHijriDate.write(value.`hijriDate`, buf)
+            FfiConverterTypeFastingStatus.write(value.`status`, buf)
+    }
+}
+
+
+
 data class HijriDate (
     val `year`: kotlin.Int
     , 
@@ -2277,6 +2340,192 @@ public object FfiConverterTypeTimeAdjustment: FfiConverterRustBuffer<TimeAdjustm
             FfiConverterLong.write(value.`ishaa`, buf)
     }
 }
+
+
+
+
+enum class FastingReason {
+    
+    MONDAY,
+    THURSDAY,
+    WHITE_DAY,
+    TASUA,
+    ASHURA,
+    SHABAN,
+    SIX_OF_SHAWWAL,
+    DAY_OF_ARAFAH;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFastingReason: FfiConverterRustBuffer<FastingReason> {
+    override fun read(buf: ByteBuffer) = try {
+        FastingReason.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: FastingReason) = 4UL
+
+    override fun write(value: FastingReason, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+sealed class FastingStatus {
+    
+    data class Forbidden(
+        val `reason`: org.ibadalrahman.miqat.ForbiddenFastingReason) : FastingStatus()
+        
+    {
+        
+
+        companion object
+    }
+    
+    object Obligatory : FastingStatus()
+    
+    
+    data class Recommended(
+        val `reasons`: List<org.ibadalrahman.miqat.FastingReason>) : FastingStatus()
+        
+    {
+        
+
+        companion object
+    }
+    
+    object Permissible : FastingStatus()
+    
+    
+
+    
+
+    
+    
+
+
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFastingStatus : FfiConverterRustBuffer<FastingStatus>{
+    override fun read(buf: ByteBuffer): FastingStatus {
+        return when(buf.getInt()) {
+            1 -> FastingStatus.Forbidden(
+                FfiConverterTypeForbiddenFastingReason.read(buf),
+                )
+            2 -> FastingStatus.Obligatory
+            3 -> FastingStatus.Recommended(
+                FfiConverterSequenceTypeFastingReason.read(buf),
+                )
+            4 -> FastingStatus.Permissible
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: FastingStatus) = when(value) {
+        is FastingStatus.Forbidden -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterTypeForbiddenFastingReason.allocationSize(value.`reason`)
+            )
+        }
+        is FastingStatus.Obligatory -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is FastingStatus.Recommended -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterSequenceTypeFastingReason.allocationSize(value.`reasons`)
+            )
+        }
+        is FastingStatus.Permissible -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+    }
+
+    override fun write(value: FastingStatus, buf: ByteBuffer) {
+        when(value) {
+            is FastingStatus.Forbidden -> {
+                buf.putInt(1)
+                FfiConverterTypeForbiddenFastingReason.write(value.`reason`, buf)
+                Unit
+            }
+            is FastingStatus.Obligatory -> {
+                buf.putInt(2)
+                Unit
+            }
+            is FastingStatus.Recommended -> {
+                buf.putInt(3)
+                FfiConverterSequenceTypeFastingReason.write(value.`reasons`, buf)
+                Unit
+            }
+            is FastingStatus.Permissible -> {
+                buf.putInt(4)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
+
+
+
+
+enum class ForbiddenFastingReason {
+    
+    EID_AL_FITR,
+    EID_AL_ADHA,
+    DAY_OF_TASHREEQ;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeForbiddenFastingReason: FfiConverterRustBuffer<ForbiddenFastingReason> {
+    override fun read(buf: ByteBuffer) = try {
+        ForbiddenFastingReason.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: ForbiddenFastingReason) = 4UL
+
+    override fun write(value: ForbiddenFastingReason, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
 
 
 
@@ -2701,6 +2950,66 @@ public object FfiConverterOptionalTypeTimeAdjustment: FfiConverterRustBuffer<Tim
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeFastingStatus: FfiConverterRustBuffer<FastingStatus?> {
+    override fun read(buf: ByteBuffer): FastingStatus? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeFastingStatus.read(buf)
+    }
+
+    override fun allocationSize(value: FastingStatus?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeFastingStatus.allocationSize(value)
+        }
+    }
+
+    override fun write(value: FastingStatus?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeFastingStatus.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeFastingDay: FfiConverterRustBuffer<List<FastingDay>> {
+    override fun read(buf: ByteBuffer): List<FastingDay> {
+        val len = buf.getInt()
+        return List<FastingDay>(len) {
+            FfiConverterTypeFastingDay.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<FastingDay>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeFastingDay.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<FastingDay>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeFastingDay.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeIslamicEventOccurrence: FfiConverterRustBuffer<List<IslamicEventOccurrence>> {
     override fun read(buf: ByteBuffer): List<IslamicEventOccurrence> {
         val len = buf.getInt()
@@ -2719,6 +3028,34 @@ public object FfiConverterSequenceTypeIslamicEventOccurrence: FfiConverterRustBu
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeIslamicEventOccurrence.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeFastingReason: FfiConverterRustBuffer<List<FastingReason>> {
+    override fun read(buf: ByteBuffer): List<FastingReason> {
+        val len = buf.getInt()
+        return List<FastingReason>(len) {
+            FfiConverterTypeFastingReason.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<FastingReason>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeFastingReason.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<FastingReason>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeFastingReason.write(it, buf)
         }
     }
 }
@@ -2806,6 +3143,38 @@ public object FfiConverterSequenceTypeIslamicEvent: FfiConverterRustBuffer<List<
     UniffiLib.uniffi_miqat_fn_func_upcoming_events(
     
         FfiConverterLong.lower(`fromTimestampSecs`),FfiConverterUInt.lower(`withinDays`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Returns every day from the UTC date of `from_timestamp_secs` through `within_days`
+         * days later, both ends included, whose status is not `Permissible`, in date order.
+         *
+         * Returns an empty list if the timestamp is out of range.
+         */ fun `fastingSchedule`(`fromTimestampSecs`: kotlin.Long, `withinDays`: kotlin.UInt = 30u): List<FastingDay> {
+            return FfiConverterSequenceTypeFastingDay.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_miqat_fn_func_fasting_schedule(
+    
+        FfiConverterLong.lower(`fromTimestampSecs`),FfiConverterUInt.lower(`withinDays`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Returns the ruling on fasting the UTC date of `timestamp_secs`.
+         *
+         * Forbidden days take precedence over Ramadan, and Ramadan over recommended
+         * days. Returns `None` if the timestamp is out of range.
+         */ fun `fastingStatus`(`timestampSecs`: kotlin.Long): FastingStatus? {
+            return FfiConverterOptionalTypeFastingStatus.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_miqat_fn_func_fasting_status(
+    
+        FfiConverterLong.lower(`timestampSecs`),_status)
 }
     )
     }
