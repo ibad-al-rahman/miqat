@@ -435,6 +435,22 @@ fileprivate struct FfiConverterUInt8: FfiConverterPrimitive {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterUInt32: FfiConverterPrimitive {
+    typealias FfiType = UInt32
+    typealias SwiftType = UInt32
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> UInt32 {
+        return try lift(readInt(&buf))
+    }
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterInt32: FfiConverterPrimitive {
     typealias FfiType = Int32
     typealias SwiftType = Int32
@@ -2030,6 +2046,30 @@ fileprivate struct FfiConverterOptionInt64: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeIslamicEventOccurrence: FfiConverterRustBuffer {
+    typealias SwiftType = IslamicEventOccurrence?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeIslamicEventOccurrence.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeIslamicEventOccurrence.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeTimeAdjustment: FfiConverterRustBuffer {
     typealias SwiftType = TimeAdjustment?
 
@@ -2124,6 +2164,33 @@ public func eventsForGregorianYear(gregorianYear: Int32) -> [IslamicEventOccurre
 })
 }
 /**
+ * Returns the first Islamic event on or after the UTC date of `from_timestamp_secs`.
+ * An event on that day itself counts as upcoming.
+ *
+ * Returns `None` if the timestamp is out of range.
+ */
+public func upcomingEvent(fromTimestampSecs: Int64) -> IslamicEventOccurrence?  {
+    return try!  FfiConverterOptionTypeIslamicEventOccurrence.lift(try! rustCall() {
+    uniffi_miqat_fn_func_upcoming_event(
+        FfiConverterInt64.lower(fromTimestampSecs),$0
+    )
+})
+}
+/**
+ * Returns every Islamic event from the UTC date of `from_timestamp_secs` through
+ * `within_days` days later (both ends included), sorted chronologically.
+ *
+ * Returns an empty list if the timestamp is out of range.
+ */
+public func upcomingEvents(fromTimestampSecs: Int64, withinDays: UInt32 = UInt32(7)) -> [IslamicEventOccurrence]  {
+    return try!  FfiConverterSequenceTypeIslamicEventOccurrence.lift(try! rustCall() {
+    uniffi_miqat_fn_func_upcoming_events(
+        FfiConverterInt64.lower(fromTimestampSecs),
+        FfiConverterUInt32.lower(withinDays),$0
+    )
+})
+}
+/**
  * Resolves a preset [`Method`] into its concrete calculation parameters.
  *
  * For example, `Method::MuslimWorldLeague` yields `fajr_angle: 18.0`,
@@ -2156,6 +2223,12 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_miqat_checksum_func_events_for_gregorian_year() != 8850) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_miqat_checksum_func_upcoming_event() != 46402) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_miqat_checksum_func_upcoming_events() != 19935) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_miqat_checksum_func_parameters_for_method() != 40359) {
