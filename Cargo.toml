@@ -3,7 +3,7 @@ resolver = "3"
 members = ["miqat_core", "miqat_rslib", "uniffi-bindgen"]
 
 [workspace.package]
-version = "0.7.0"
+version = "0.8.0"
 authors = [
     "Hamza Jadid <hamza.jadid@ibad.org.lb>",
     "Farhan Ahmed <farhan@themacronaut.com>"
