@@ -642,6 +642,10 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_miqat_checksum_func_events_for_gregorian_year(
     ): Int
+    external fun uniffi_miqat_checksum_func_upcoming_event(
+    ): Int
+    external fun uniffi_miqat_checksum_func_upcoming_events(
+    ): Int
     external fun uniffi_miqat_checksum_func_parameters_for_method(
     ): Int
     external fun uniffi_miqat_checksum_method_hijridateinfo_date(
@@ -741,6 +745,10 @@ internal object UniffiLib {
     external fun uniffi_miqat_fn_func_qiblah_direction(`coordinates`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): Double
     external fun uniffi_miqat_fn_func_events_for_gregorian_year(`gregorianYear`: Int,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_miqat_fn_func_upcoming_event(`fromTimestampSecs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_miqat_fn_func_upcoming_events(`fromTimestampSecs`: Long,`withinDays`: Int,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_miqat_fn_func_parameters_for_method(`method`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
@@ -867,6 +875,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_miqat_checksum_func_events_for_gregorian_year() != 8850) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_miqat_checksum_func_upcoming_event() != 46402) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_miqat_checksum_func_upcoming_events() != 19935) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_miqat_checksum_func_parameters_for_method() != 40359) {
@@ -1104,6 +1118,29 @@ public object FfiConverterUByte: FfiConverter<UByte, Byte> {
 
     override fun write(value: UByte, buf: ByteBuffer) {
         buf.put(value.toByte())
+    }
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterUInt: FfiConverter<UInt, Int> {
+    override fun lift(value: Int): UInt {
+        return value.toUInt()
+    }
+
+    override fun read(buf: ByteBuffer): UInt {
+        return lift(buf.getInt())
+    }
+
+    override fun lower(value: UInt): Int {
+        return value.toInt()
+    }
+
+    override fun allocationSize(value: UInt) = 4UL
+
+    override fun write(value: UInt, buf: ByteBuffer) {
+        buf.putInt(value.toInt())
     }
 }
 
@@ -2600,6 +2637,38 @@ public object FfiConverterOptionalLong: FfiConverterRustBuffer<kotlin.Long?> {
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeIslamicEventOccurrence: FfiConverterRustBuffer<IslamicEventOccurrence?> {
+    override fun read(buf: ByteBuffer): IslamicEventOccurrence? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeIslamicEventOccurrence.read(buf)
+    }
+
+    override fun allocationSize(value: IslamicEventOccurrence?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeIslamicEventOccurrence.allocationSize(value)
+        }
+    }
+
+    override fun write(value: IslamicEventOccurrence?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeIslamicEventOccurrence.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeTimeAdjustment: FfiConverterRustBuffer<TimeAdjustment?> {
     override fun read(buf: ByteBuffer): TimeAdjustment? {
         if (buf.get().toInt() == 0) {
@@ -2705,6 +2774,38 @@ public object FfiConverterSequenceTypeIslamicEvent: FfiConverterRustBuffer<List<
     UniffiLib.uniffi_miqat_fn_func_events_for_gregorian_year(
     
         FfiConverterInt.lower(`gregorianYear`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Returns the first Islamic event on or after the UTC date of `from_timestamp_secs`.
+         * An event on that day itself counts as upcoming.
+         *
+         * Returns `None` if the timestamp is out of range.
+         */ fun `upcomingEvent`(`fromTimestampSecs`: kotlin.Long): IslamicEventOccurrence? {
+            return FfiConverterOptionalTypeIslamicEventOccurrence.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_miqat_fn_func_upcoming_event(
+    
+        FfiConverterLong.lower(`fromTimestampSecs`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Returns every Islamic event from the UTC date of `from_timestamp_secs` through
+         * `within_days` days later (both ends included), sorted chronologically.
+         *
+         * Returns an empty list if the timestamp is out of range.
+         */ fun `upcomingEvents`(`fromTimestampSecs`: kotlin.Long, `withinDays`: kotlin.UInt = 7u): List<IslamicEventOccurrence> {
+            return FfiConverterSequenceTypeIslamicEventOccurrence.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_miqat_fn_func_upcoming_events(
+    
+        FfiConverterLong.lower(`fromTimestampSecs`),FfiConverterUInt.lower(`withinDays`),_status)
 }
     )
     }

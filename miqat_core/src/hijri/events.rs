@@ -1,5 +1,5 @@
 use super::HijriDate;
-use chrono::Datelike;
+use chrono::Days;
 use chrono::NaiveDate;
 
 /// A well-known Islamic holiday or observance tied to a fixed Hijri date.
@@ -62,9 +62,32 @@ pub struct IslamicEventOccurrence {
 pub fn events_for_gregorian_year(gregorian_year: i32) -> Vec<IslamicEventOccurrence> {
     let jan1 = NaiveDate::from_ymd_opt(gregorian_year, 1, 1).unwrap();
     let dec31 = NaiveDate::from_ymd_opt(gregorian_year, 12, 31).unwrap();
+    occurrences_between(jan1, dec31)
+}
 
-    let hijri_start = HijriDate::from_gregorian(jan1).year;
-    let hijri_end = HijriDate::from_gregorian(dec31).year;
+/// Returns the first Islamic event occurring on or after `from`.
+///
+/// An event on `from` itself counts as upcoming. Returns `None` only when the
+/// date is too close to the limits of [`NaiveDate`] to look a year ahead.
+pub fn upcoming_event(from: NaiveDate) -> Option<IslamicEventOccurrence> {
+    // Every event recurs within one Hijri year, which is at most 355 days long.
+    let to = from.checked_add_days(Days::new(355))?;
+    occurrences_between(from, to).into_iter().next()
+}
+
+/// Returns every Islamic event from `from` through `within_days` days later,
+/// both ends included, sorted chronologically. `within_days = 0` returns only
+/// the events on `from`.
+pub fn upcoming_events(from: NaiveDate, within_days: u32) -> Vec<IslamicEventOccurrence> {
+    from.checked_add_days(Days::new(within_days.into()))
+        .map(|to| occurrences_between(from, to))
+        .unwrap_or_default()
+}
+
+/// Event occurrences whose Gregorian date is in `from..=to`, sorted chronologically.
+fn occurrences_between(from: NaiveDate, to: NaiveDate) -> Vec<IslamicEventOccurrence> {
+    let hijri_start = HijriDate::from_gregorian(from).year;
+    let hijri_end = HijriDate::from_gregorian(to).year;
 
     let mut occurrences = Vec::new();
 
@@ -76,7 +99,7 @@ pub fn events_for_gregorian_year(gregorian_year: i32) -> Vec<IslamicEventOccurre
                 day,
             };
             if let Some(gregorian_date) = hijri_date.to_gregorian()
-                && gregorian_date.year() == gregorian_year
+                && (from..=to).contains(&gregorian_date.date_naive())
             {
                 occurrences.push(IslamicEventOccurrence {
                     event,
@@ -108,6 +131,7 @@ const EVENTS: &[(u8, u8, IslamicEvent)] = &[
 #[cfg(test)]
 mod tests {
     use super::*;
+    use chrono::Datelike;
     use spectral::prelude::*;
 
     #[test]
@@ -181,6 +205,63 @@ mod tests {
         assert_that!(eid.gregorian_date.day()).is_equal_to(30);
         assert_that!(eid.hijri_date.month).is_equal_to(10);
         assert_that!(eid.hijri_date.day).is_equal_to(1);
+    }
+
+    fn date(y: i32, m: u32, d: u32) -> NaiveDate {
+        NaiveDate::from_ymd_opt(y, m, d).expect("valid date")
+    }
+
+    fn upcoming(from: NaiveDate, within_days: u32) -> Vec<IslamicEvent> {
+        upcoming_events(from, within_days)
+            .into_iter()
+            .map(|o| o.event)
+            .collect()
+    }
+
+    #[test]
+    fn upcoming_event_includes_an_event_on_the_given_day() {
+        let next = upcoming_event(date(2026, 5, 26)).expect("an event must follow");
+        assert_that!(next.event).is_equal_to(IslamicEvent::DayOfArafah);
+        assert_that!(next.gregorian_date.date_naive()).is_equal_to(date(2026, 5, 26));
+    }
+
+    #[test]
+    fn upcoming_event_skips_to_the_next_event_after_a_gap() {
+        let next = upcoming_event(date(2026, 3, 21)).expect("an event must follow");
+        assert_that!(next.event).is_equal_to(IslamicEvent::DayOfArafah);
+        assert_that!(next.gregorian_date.date_naive()).is_equal_to(date(2026, 5, 26));
+    }
+
+    #[test]
+    fn upcoming_event_crosses_into_the_next_gregorian_year() {
+        let next = upcoming_event(date(2026, 12, 21)).expect("an event must follow");
+        assert_that!(next.event).is_equal_to(IslamicEvent::IsraAndMiraj);
+        assert_that!(next.gregorian_date.year()).is_equal_to(2027);
+    }
+
+    #[test]
+    fn upcoming_events_lists_every_event_in_the_window_in_order() {
+        let events = upcoming(date(2026, 5, 24), 7);
+        assert_that!(events).is_equal_to(vec![IslamicEvent::DayOfArafah, IslamicEvent::EidAlAdha]);
+    }
+
+    #[test]
+    fn upcoming_events_includes_the_last_day_of_the_window() {
+        let seven = upcoming(date(2026, 5, 20), 7);
+        let six = upcoming(date(2026, 5, 20), 6);
+        assert_that!(seven).is_equal_to(vec![IslamicEvent::DayOfArafah, IslamicEvent::EidAlAdha]);
+        assert_that!(six).is_equal_to(vec![IslamicEvent::DayOfArafah]);
+    }
+
+    #[test]
+    fn upcoming_events_with_zero_days_returns_only_the_given_day() {
+        let events = upcoming(date(2026, 5, 27), 0);
+        assert_that!(events).is_equal_to(vec![IslamicEvent::EidAlAdha]);
+    }
+
+    #[test]
+    fn upcoming_events_is_empty_when_nothing_falls_in_the_window() {
+        assert_that!(upcoming_events(date(2026, 4, 1), 7)).is_empty();
     }
 
     #[test]

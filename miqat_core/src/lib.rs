@@ -54,7 +54,9 @@ pub mod prelude {
     #[doc(no_inline)]
     pub use crate::hijri::IslamicEvent;
     #[doc(no_inline)]
-    pub use crate::hijri::events::{IslamicEventOccurrence, events_for_gregorian_year};
+    pub use crate::hijri::events::{
+        IslamicEventOccurrence, events_for_gregorian_year, upcoming_event, upcoming_events,
+    };
     #[doc(no_inline)]
     pub use crate::models::adjustments::TimeAdjustment;
     #[doc(no_inline)]
