@@ -1,4 +1,5 @@
 pub mod events;
+pub mod fasting;
 
 use calendrical_calculations::gregorian::fixed_from_gregorian;
 use calendrical_calculations::gregorian::gregorian_from_fixed;

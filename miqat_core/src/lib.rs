@@ -58,6 +58,11 @@ pub mod prelude {
         IslamicEventOccurrence, events_for_gregorian_year, upcoming_event, upcoming_events,
     };
     #[doc(no_inline)]
+    pub use crate::hijri::fasting::{
+        FastingDay, FastingReason, FastingStatus, ForbiddenFastingReason, fasting_schedule,
+        fasting_status,
+    };
+    #[doc(no_inline)]
     pub use crate::models::adjustments::TimeAdjustment;
     #[doc(no_inline)]
     pub use crate::models::high_altitude_rule::HighLatitudeRule;

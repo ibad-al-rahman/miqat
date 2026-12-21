@@ -1,3 +1,5 @@
+pub mod fasting;
+
 use chrono::DateTime;
 use miqat::HijriDate as CoreHijriDate;
 
