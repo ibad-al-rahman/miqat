@@ -116,3 +116,41 @@ impl HijriDateInfo {
         self.date.to_gregorian().map(|dt| dt.timestamp())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use chrono::NaiveDate;
+
+    fn utc_secs(y: i32, m: u32, d: u32, hour: u32) -> i64 {
+        NaiveDate::from_ymd_opt(y, m, d)
+            .and_then(|date| date.and_hms_opt(hour, 0, 0))
+            .expect("valid date and time")
+            .and_utc()
+            .timestamp()
+    }
+
+    #[test]
+    fn upcoming_event_uses_the_utc_date_of_the_timestamp() {
+        let next = upcoming_event(utc_secs(2026, 5, 26, 15)).expect("an event must follow");
+
+        assert!(next.event == IslamicEvent::DayOfArafah);
+        assert_eq!(next.gregorian_timestamp_secs, utc_secs(2026, 5, 26, 0));
+    }
+
+    #[test]
+    fn upcoming_events_returns_the_window_in_order() {
+        let events: Vec<_> = upcoming_events(utc_secs(2026, 5, 24, 15), 7)
+            .into_iter()
+            .map(|o| o.event)
+            .collect();
+
+        assert!(events == [IslamicEvent::DayOfArafah, IslamicEvent::EidAlAdha]);
+    }
+
+    #[test]
+    fn out_of_range_timestamps_return_nothing() {
+        assert!(upcoming_event(i64::MAX).is_none());
+        assert!(upcoming_events(i64::MAX, 7).is_empty());
+    }
+}
